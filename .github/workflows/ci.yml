@@ -90,7 +90,7 @@ jobs:
           for f in reports/*/results.json; do python -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1])), json.load(open('docs/results.schema.json')))" "$f"; done
       - name: No known bug (docs/known-bugs.md) in the reports of this computer
         run: python tests/check-reports.py reports
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.os }}
           path: reports/
@@ -134,7 +134,7 @@ jobs:
         run: |
           python tests/check-reports.py reports
           if ($LASTEXITCODE) { exit 1 }
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: report-windows
           path: reports/
