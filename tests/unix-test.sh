@@ -456,9 +456,16 @@ nfind() { python3 -c "
 import json,sys
 d=json.load(open(sys.argv[1]))
 print(sum(1 for f in d['findings'] if f['area']=='Network' and f['status'] in ('Error','Warning')))" "$1/results.json"; }
+# exit code 0-1, or 2 only when every Error is outside Network (the test machine itself may have a real Error, e.g. a full disk)
+dc_exit_ok() { local e; e=$(cat "$TMP/exit.txt"); [ "$e" -le 1 ] && return 0; [ "$e" = 2 ] || return 1
+  python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1])); e=[f for f in d['findings'] if f['status']=='Error']
+print('  note: Error outside the network on this machine:', [f['area']+': '+f['title'] for f in e], file=sys.stderr)
+sys.exit(0 if e and all(f['area']!='Network' for f in e) else 1)" "$1/results.json"; }
 R=$(STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" --direct-cable network)
 check '[ "$(ladder_field "$R/results.json" network "l.get(\"failed_at\")")" = net.3 ] && [ "$(step_status "$R/results.json" net.3)" = fail ]' 'direct cable + APIPA: the ladder still shows net.3 failing'
-check '[ "$(nfind "$R")" = 0 ] && [ "$(cat "$TMP/exit.txt")" -le 1 ] && [ "$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[\"overall\"])" "$R/results.json")" != Error ]' 'direct cable + APIPA: no network Error or Warning, overall not Error, exit code 0 or 1 (a full disk on the test machine may still warn)'
+check '[ "$(nfind "$R")" = 0 ] && dc_exit_ok "$R"' 'direct cable + APIPA: no network Error or Warning, exit code 0 or 1 (2 only for an Error outside the network on the test machine)'
 check 'python3 -c "
 import json,sys
 d=json.load(open(sys.argv[1])); n=[f for f in d[\"findings\"] if f[\"area\"]==\"Network\" and f[\"title\"]!=\"Proxy or VPN\"]
@@ -469,11 +476,11 @@ d=json.load(open(sys.argv[1])); net={f[\"title\"] for f in d[\"findings\"] if f[
 c=[x for x in d[\"most_likely_cause\"] if x in net or x.startswith(\"Unknown cause\")]
 assert not c, c" "$R/results.json"' 'direct cable + APIPA: no network finding among the most likely causes (a full disk on the test machine may still be one)'
 R=$(DUBAR_DIRECT_CABLE=1 STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" network)
-check '[ "$(nfind "$R")" = 0 ] && [ "$(cat "$TMP/exit.txt")" -le 1 ]' 'DUBAR_DIRECT_CABLE=1 works like --direct-cable'
+check '[ "$(nfind "$R")" = 0 ] && dc_exit_ok "$R"' 'DUBAR_DIRECT_CABLE=1 works like --direct-cable'
 R=$(STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" --direct-cable --lang sv network)
 check 'grep -q "Direktkabel till D.A.G.A.G.: ingen DHCP eller internet är väntat" "$R/results.json" && ! grep -q "$DCNOTE" "$R/results.json"' 'direct cable (sv): the note is Swedish'
 R=$(STUB_IF=eth0 STUB_NOGW=1 STUB_IP=10.0.0.20/24 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" --direct-cable network)
-check '[ "$(nfind "$R")" = 0 ] && [ "$(cat "$TMP/exit.txt")" -le 1 ]' 'direct cable + an address but no gateway: Info, no Error'
+check '[ "$(nfind "$R")" = 0 ] && dc_exit_ok "$R"' 'direct cable + an address but no gateway: Info, no Error'
 R=$(STUB_IF=eth0 STUB_IP=10.0.0.20/24 STUB_DNS=none STUB_PROBE=none run "$PN" --direct-cable network)
 check '[ "$(ladder_field "$R/results.json" network "l.get(\"failed_at\")")" = net.5 ] && [ "$(cat "$TMP/exit.txt")" = 2 ]' 'direct cable with a normal address and gateway: a DNS failure is still an Error'
 R=$(STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" network)
