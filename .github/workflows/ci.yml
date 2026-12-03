@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       # Python from setup-python: the runner's own Python refuses pip install (PEP 668 "externally managed", seen on macOS since 2025)
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
       - name: Install the JSON schema validator (the tests validate every results.json)
@@ -71,7 +71,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
       - name: Run full check (English), with the run time in the log
