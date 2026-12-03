@@ -1,0 +1,113 @@
+{
+ "tool": "DUBAR",
+ "version": "1.6",
+ "language": "en",
+ "computer": "TESTPC",
+ "symptoms": [
+  "all"
+ ],
+ "overall": "Error",
+ "facts": {
+  "Computer": "MBP-TEST",
+  "Type": "Laptop",
+  "macOS": "15.5 (24F74)",
+  "Model": "MacBook Pro (15-inch, 2018, Touch Bar) (MacBookPro15,4)"
+ },
+ "most_likely_cause": [
+  "Unknown cause in step net.3: Valid IP address"
+ ],
+ "findings": [
+  {
+   "status": "OK",
+   "area": "System",
+   "title": "Clock is correct",
+   "text": "The clock is correct (off by 1 s).",
+   "fix": "",
+   "details": "",
+   "tags": [
+    "base"
+   ],
+   "weight": 5,
+   "needs_admin": false
+  },
+  {
+   "status": "Error",
+   "area": "Network",
+   "title": "Valid IP address",
+   "text": "The adapter has no IPv4 address.",
+   "fix": "",
+   "details": "en4: IPv4 -, automatic address (DHCP) or not determined",
+   "tags": [
+    "network",
+    "office",
+    "signin"
+   ],
+   "weight": 8,
+   "needs_admin": false
+  },
+  {
+   "status": "Error",
+   "area": "Network",
+   "title": "Unknown cause in step net.3: Valid IP address",
+   "text": "The adapter has no IPv4 address.",
+   "fix": "",
+   "details": "",
+   "tags": [
+    "network",
+    "office",
+    "signin"
+   ],
+   "weight": 10,
+   "needs_admin": false
+  }
+ ],
+ "detected": {
+  "identity": "local",
+  "management": "none",
+  "management_server": "",
+  "device": "laptop",
+  "cloud": []
+ },
+ "ladders": [
+  {
+   "id": "network",
+   "title": "Network",
+   "failed_at": "net.3",
+   "cause": null,
+   "unknown_cause": true,
+   "related": [],
+   "steps": [
+    {
+     "id": "net.1",
+     "title": "Network adapter up",
+     "status": "ok",
+     "text": "Using en4.",
+     "raw": "Judged: en4\nOther adapters: en0 (inactive), IPv4 -, no default route;en6 (active), IPv4 169.254.127.15, no default route",
+     "patterns_checked": [
+      "net-wifi-off"
+     ]
+    },
+    {
+     "id": "net.2",
+     "title": "Connected",
+     "status": "ok",
+     "text": "Cable connected.",
+     "raw": "en4",
+     "patterns_checked": []
+    },
+    {
+     "id": "net.3",
+     "title": "Valid IP address",
+     "status": "fail",
+     "text": "The adapter has no IPv4 address.",
+     "raw": "en4: IPv4 -, automatic address (DHCP) or not determined",
+     "patterns_checked": [
+      "net-apipa",
+      "net-static-ip-wifi"
+     ]
+    }
+   ]
+  }
+ ],
+ "not_checked": []
+}

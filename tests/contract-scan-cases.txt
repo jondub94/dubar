@@ -1,0 +1,10 @@
+# Regression cases for the read-only scan in contract-test.sh: <ps|sh>|<flag|ok>|<source line>
+ps|flag|Write-Host "it's fine"; Set-Service -Name x; Write-Host "don't"
+sh|flag|echo "it's"; systemctl stop nginx; echo "don't"
+ps|flag|Write-Output "$(Set-NetFirewallProfile -Enabled False)"
+sh|flag|systemctl stop nginx
+sh|flag|echo "`systemctl stop nginx`"
+ps|ok|Write-Host "Run ipconfig /flushdns to clear the cache"
+ps|ok|L 'Restart-Computer helps' 'Starta om hjälper'
+ps|ok|# Restart-Service x
+sh|ok|echo "Needs root (sudo) to read this"

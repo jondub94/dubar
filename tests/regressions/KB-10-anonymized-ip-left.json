@@ -1,0 +1,53 @@
+{
+  "tool": "DUBAR",
+  "version": "1.5",
+  "language": "en",
+  "computer": "pc-3f5aa9",
+  "symptoms": [
+    "all"
+  ],
+  "overall": "Warning",
+  "facts": {
+    "Computer": "pc-3f5aa9",
+    "Anonymized": "yes - names, addresses and IDs are replaced with codes"
+  },
+  "most_likely_cause": [],
+  "findings": [
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Clock is correct",
+      "text": "The clock is correct (off by 1 s).",
+      "fix": "",
+      "details": "",
+      "tags": [
+        "base"
+      ],
+      "weight": 5,
+      "needs_admin": false
+    },
+    {
+      "status": "OK",
+      "area": "Network",
+      "title": "IP address",
+      "text": "Valid IP address 192.168.77.20.",
+      "fix": "",
+      "details": "",
+      "tags": [
+        "network"
+      ],
+      "weight": 5,
+      "needs_admin": false
+    }
+  ],
+  "detected": {
+    "identity": "local",
+    "management": "none",
+    "management_server": "",
+    "device": "desktop",
+    "cloud": []
+  },
+  "ladders": [],
+  "not_checked": [],
+  "anonymized": true
+}

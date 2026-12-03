@@ -1,0 +1,66 @@
+{
+ "tool": "DUBAR",
+ "version": "1.4",
+ "language": "en",
+ "computer": "TESTPC",
+ "symptoms": [
+  "all"
+ ],
+ "overall": "Warning",
+ "facts": {
+  "Computer": "TESTPC",
+  "Type": "Desktop"
+ },
+ "most_likely_cause": [],
+ "findings": [
+  {
+   "status": "OK",
+   "area": "System",
+   "title": "Clock is correct",
+   "text": "The clock is correct (off by 1 s).",
+   "fix": "",
+   "details": "",
+   "tags": [
+    "base"
+   ],
+   "weight": 5,
+   "needs_admin": false
+  }
+ ],
+ "detected": {
+  "identity": "local",
+  "management": "none",
+  "management_server": "",
+  "device": "desktop",
+  "cloud": []
+ },
+ "ladders": [
+  {
+   "id": "network",
+   "title": "Network",
+   "failed_at": "net.2",
+   "cause": null,
+   "unknown_cause": true,
+   "related": [],
+   "steps": [
+    {
+     "id": "net.1",
+     "title": "net.1",
+     "status": "ok",
+     "text": "Using Ethernet.",
+     "raw": "Judged: Ethernet (Intel), default route metric 5\nOther adapters: Wi-Fi (Realtek, Up), IPv4 192.168.50.20, metric 55; Bluetooth (BT, Disconnected), IPv4 169.254.10.10, no default route",
+     "patterns_checked": []
+    },
+    {
+     "id": "net.2",
+     "title": "net.2",
+     "status": "fail",
+     "text": "No cable or no link on Ethernet.",
+     "raw": "",
+     "patterns_checked": []
+    }
+   ]
+  }
+ ],
+ "not_checked": []
+}

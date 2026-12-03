@@ -1,0 +1,51 @@
+{
+  "tool": "DUBAR",
+  "version": "1.5",
+  "language": "en",
+  "computer": "TESTPC",
+  "symptoms": [
+    "all"
+  ],
+  "overall": "Warning",
+  "facts": {
+    "Computer": "TESTPC",
+    "Type": "Desktop",
+    "Windows": "Microsoft Windows 11 Pro (10.0.26300, build 26300)"
+  },
+  "most_likely_cause": [],
+  "findings": [
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Clock is correct",
+      "text": "The clock is correct (off by 1 s).",
+      "fix": "",
+      "details": "",
+      "tags": [
+        "base"
+      ],
+      "weight": 5,
+      "needs_admin": false
+    },
+    {
+      "status": "Warning",
+      "area": "System",
+      "title": "Windows support",
+      "text": "Microsoft Windows 11 Pro (Windows 11 (build 26300)) no longer gets security updates: support ended long ago. The computer is exposed to new security holes.",
+      "fix": "Install the newest Windows 11 version via Windows Update (Settings > Windows Update).",
+      "details": "",
+      "tags": [],
+      "weight": 6,
+      "needs_admin": false
+    }
+  ],
+  "detected": {
+    "identity": "local",
+    "management": "none",
+    "management_server": "",
+    "device": "desktop",
+    "cloud": []
+  },
+  "ladders": [],
+  "not_checked": []
+}

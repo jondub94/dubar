@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  # Once a month even when nobody changed anything: GitHub updates its Windows, macOS and Ubuntu runners, so a new OS version
+  # that breaks DUBAR shows up here (and GitHub e-mails the repository owner) before it shows up on someone's computer.
+  schedule:
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: ShellCheck (all levels)
+        run: shellcheck -S info mac-linux/dubar.sh start-linux.sh starta-linux.sh Start-Mac.command Starta-Mac.command tests/unix-test.sh tests/contract-test.sh tests/regression-test.sh
+      - name: Contract (same step and pattern ids in both scripts) and read-only check
+        run: bash tests/contract-test.sh
+      - name: Known bugs - tests/check-reports.py catches every sample in tests/regressions/
+        run: bash tests/regression-test.sh
+      - name: Dubar.ps1 is saved as UTF-8 with BOM (Windows PowerShell 5.1 garbles å, ä, ö otherwise)
+        run: test "$(head -c3 windows/Dubar.ps1 | od -An -tx1 | tr -d ' ')" = "efbbbf"
+      - name: No PowerShell variables that differ only in letter case ($f and $F are the same variable)
+        shell: pwsh
+        run: |
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile("$PWD/windows/Dubar.ps1", [ref]$null, [ref]$null)
+          # Script-level variables only ($false = don't descend into function and check bodies, they have their own scope)
+          $clash = $ast.EndBlock.Statements | ForEach-Object { $_.FindAll({ $args[0] -is [System.Management.Automation.Language.VariableExpressionAst] }, $false) } |
+            ForEach-Object { $_.VariablePath.UserPath } | Group-Object { $_.ToLower() } |
+            Where-Object { ($_.Group | Sort-Object -Unique -CaseSensitive).Count -gt 1 }
+          $clash | ForEach-Object { "Clash: $(($_.Group | Sort-Object -Unique -CaseSensitive) -join ', ')" }
+          if ($clash) { exit 1 }
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = 'windows/Dubar.ps1', 'tests/windows-mock.ps1' | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Error }
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+  # Logic tests with mocked computers: fast, and they run on Linux for both scripts
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # Python from setup-python: the runner's own Python refuses pip install (PEP 668 "externally managed", seen on macOS since 2025)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Install the JSON schema validator (the tests validate every results.json)
+        run: python -m pip install --quiet jsonschema
+      - name: macOS/Linux script - scenarios
+        run: bash tests/unix-test.sh
+      - name: Windows script - scenarios (mocked Windows data)
+        shell: pwsh
+        run: ./tests/windows-mock.ps1
+
+  # Exit code 1 (warnings) and 2 (errors found) are normal results on a CI runner; only 3+ is a failure.
+  run-unix:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Run full check (English), with the run time in the log
+        run: |
+          s=$(date +%s); NO_OPEN=1 bash start-linux.sh all || [ $? -le 2 ]
+          echo "Run time: $(( $(date +%s) - s )) s"
+          echo "Run time (${{ matrix.os }}, English): $(( $(date +%s) - s )) s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run full check (Swedish)
+        run: NO_OPEN=1 bash starta-linux.sh all || [ $? -le 2 ]
+      - name: Run full check, anonymized (check-reports then looks for anything left, KB-10)
+        run: NO_OPEN=1 bash mac-linux/dubar.sh --anonymize --lang en all || [ $? -le 2 ]
+      - name: Check that reports were written and match the schema
+        run: |
+          ls reports/*/report.html reports/*/summary.txt reports/*/rapport.html reports/*/sammanfattning.txt
+          python -m pip install --quiet jsonschema
+          for f in reports/*/results.json; do python -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1])), json.load(open('docs/results.schema.json')))" "$f"; done
+      - name: No known bug (docs/known-bugs.md) in the reports of this computer
+        run: python tests/check-reports.py reports
+      - uses: actions/upload-artifact@v6
+        with:
+          name: report-${{ matrix.os }}
+          path: reports/
+
+  run-windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run full check (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $t0 = Get-Date
+          .\windows\Dubar.ps1 -Symptom all -Lang en -NoOpen
+          $rc = $LASTEXITCODE
+          $sec = [int]((Get-Date) - $t0).TotalSeconds
+          "Run time: $sec s"
+          "Run time (windows-latest, English): $sec s" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($rc -gt 2) { exit 1 } else { exit 0 }
+      - name: Run full check, Swedish (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          .\windows\Dubar.ps1 -Symptom all -Lang sv -NoOpen
+          if ($LASTEXITCODE -gt 2) { exit 1 } else { exit 0 }
+      - name: Run full check, anonymized (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          .\windows\Dubar.ps1 -Symptom all -Lang en -NoOpen -Anonymize
+          if ($LASTEXITCODE -gt 2) { exit 1 } else { exit 0 }
+      - name: Check that reports were written and match the schema
+        shell: pwsh
+        run: |
+          if (-not (Get-ChildItem reports\*\report.html) -or -not (Get-ChildItem reports\*\rapport.html)) { exit 1 }
+          python -m pip install --quiet jsonschema
+          Get-ChildItem reports\*\results.json | ForEach-Object {
+            python -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1], encoding='utf-8')), json.load(open('docs/results.schema.json')))" $_.FullName
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: No known bug (docs/known-bugs.md) in the reports of this computer
+        shell: pwsh
+        run: |
+          python tests/check-reports.py reports
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: report-windows
+          path: reports/
+
+  # Ubuntu 26.04 LTS: coreutils are the Rust rewrite (uutils) and sudo is sudo-rs, unlike the 24.04 runner above
+  run-ubuntu-2604:
+    needs: test
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install what a desktop Ubuntu has (iproute2, curl, python for the checks)
+        run: apt-get update -qq && apt-get install -y -qq iproute2 curl python3 python3-jsonschema zip > /dev/null
+      - name: Which coreutils and sudo (expect uutils and sudo-rs)
+        run: ls --version | head -1; sudo --version 2>/dev/null | head -1 || true
+      - name: Run full check (English, Swedish, anonymized)
+        run: |
+          NO_OPEN=1 bash start-linux.sh all || [ $? -le 2 ]
+          NO_OPEN=1 bash starta-linux.sh all || [ $? -le 2 ]
+          NO_OPEN=1 bash mac-linux/dubar.sh --anonymize --lang en all || [ $? -le 2 ]
+      - name: Reports written, schema and known bugs
+        run: |
+          ls reports/*/report.html reports/*/rapport.html
+          for f in reports/*/results.json; do python3 -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1])), json.load(open('docs/results.schema.json')))" "$f"; done
+          python3 tests/check-reports.py reports

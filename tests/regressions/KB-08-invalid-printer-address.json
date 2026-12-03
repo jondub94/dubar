@@ -1,0 +1,52 @@
+{
+ "tool": "DUBAR",
+ "version": "1.4",
+ "language": "en",
+ "computer": "TESTPC",
+ "symptoms": [
+  "printer"
+ ],
+ "overall": "Warning",
+ "facts": {
+  "Computer": "TESTPC",
+  "Type": "Desktop"
+ },
+ "most_likely_cause": [],
+ "findings": [
+  {
+   "status": "OK",
+   "area": "System",
+   "title": "Clock is correct",
+   "text": "The clock is correct (off by 1 s).",
+   "fix": "",
+   "details": "",
+   "tags": [
+    "base"
+   ],
+   "weight": 5,
+   "needs_admin": false
+  },
+  {
+   "status": "Error",
+   "area": "Printers",
+   "title": "Printer not responding: Brother PS",
+   "text": "The printer at 10.1002.50 does not respond on the network.",
+   "fix": "",
+   "details": "",
+   "tags": [
+    "base"
+   ],
+   "weight": 5,
+   "needs_admin": false
+  }
+ ],
+ "detected": {
+  "identity": "local",
+  "management": "none",
+  "management_server": "",
+  "device": "desktop",
+  "cloud": []
+ },
+ "ladders": [],
+ "not_checked": []
+}

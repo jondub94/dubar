@@ -1,0 +1,11 @@
+# Reports contain computer names, user names, serial numbers and IP addresses. Never commit them.
+reports/
+Dubar-reports/
+Dubar-rapporter/
+*.zip
+.DS_Store
+Thumbs.db
+._*
+# Internal working notes and output from the AI assistant (they name the workplace and colleagues): not part of the published tool
+docs/superpowers/
+Claude outputs/
