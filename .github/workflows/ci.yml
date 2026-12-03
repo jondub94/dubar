@@ -16,7 +16,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: ShellCheck (all levels)
         run: shellcheck -S info mac-linux/dubar.sh start-linux.sh starta-linux.sh Start-Mac.command Starta-Mac.command tests/unix-test.sh tests/contract-test.sh tests/regression-test.sh
       - name: Contract (same step and pattern ids in both scripts) and read-only check
@@ -48,7 +48,7 @@ jobs:
     needs: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Python from setup-python: the runner's own Python refuses pip install (PEP 668 "externally managed", seen on macOS since 2025)
       - uses: actions/setup-python@v6
         with:
@@ -70,7 +70,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
@@ -99,7 +99,7 @@ jobs:
     needs: test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Run full check (Windows PowerShell 5.1)
         shell: powershell
         run: |
@@ -145,7 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ubuntu:26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install what a desktop Ubuntu has (iproute2, curl, python for the checks)
         run: apt-get update -qq && apt-get install -y -qq iproute2 curl python3 python3-jsonschema zip > /dev/null
       - name: Which coreutils and sudo (expect uutils and sudo-rs)
