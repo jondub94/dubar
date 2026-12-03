@@ -122,7 +122,7 @@ case "\$*" in
 esac
 STUB
 chmod +x "$TMP/netstub"/*
-PN="$TMP/netstub:$(farm net ip nmcli curl getent ping)"
+PN="$TMP/netstub:$(farm net ip ifconfig nmcli curl getent ping)"
 # Extra "computers" on top of PN: the Intune app is installed (so Microsoft 365 is detected), and an installed package 1 day ago
 mkdir -p "$TMP/intunestub" "$TMP/pkgstub"
 printf '#!/bin/bash\nexit 0\n' > "$TMP/intunestub/intune-portal"
@@ -167,7 +167,7 @@ R=$(STUB_NOGW=1 STUB_IF=eth0 run "$PN" network)
 check '[ "$(step_status "$R/results.json" net.4)" = "n/a" ] && [ "$(ladder_field "$R/results.json" network "l.get(\"failed_at\")")" = None ]' 'no IPv4 gateway and probes ok: net.4 n/a, the ladder does not fail'
 
 echo "Network ladder: no ip command"
-PX="$TMP/noip:$(farm noip ip)"
+PX="$TMP/noip:$(farm noip ip ifconfig)"
 mkdir -p "$TMP/noip"; for f in nmcli getent curl ping; do ln -sf "$TMP/netstub/$f" "$TMP/noip/$f"; done
 R=$(STUB_PING_RC=0 run "$PX" network)
 if [ -n "$(awk '$2=="00000000"' /proc/net/route 2>/dev/null)" ]; then
@@ -463,7 +463,11 @@ check 'python3 -c "
 import json,sys
 d=json.load(open(sys.argv[1])); n=[f for f in d[\"findings\"] if f[\"area\"]==\"Network\" and f[\"title\"]!=\"Proxy or VPN\"]
 assert len(n)>=2 and all(f[\"status\"]==\"Info\" and f[\"text\"].startswith(sys.argv[2]) for f in n), n" "$R/results.json" "$DCNOTE"' 'direct cable + APIPA: the ladder findings are Info and start with the direct-cable note'
-check '[ -z "$(python3 -c "import json,sys; print(\"\".join(json.load(open(sys.argv[1]))[\"most_likely_cause\"]))" "$R/results.json")" ]' 'direct cable + APIPA: nothing among the most likely causes'
+check 'python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1])); net={f[\"title\"] for f in d[\"findings\"] if f[\"area\"]==\"Network\"}
+c=[x for x in d[\"most_likely_cause\"] if x in net or x.startswith(\"Unknown cause\")]
+assert not c, c" "$R/results.json"' 'direct cable + APIPA: no network finding among the most likely causes (a full disk on the test machine may still be one)'
 R=$(DUBAR_DIRECT_CABLE=1 STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" network)
 check '[ "$(nfind "$R")" = 0 ] && [ "$(cat "$TMP/exit.txt")" -le 1 ]' 'DUBAR_DIRECT_CABLE=1 works like --direct-cable'
 R=$(STUB_IF=eth0 STUB_IP=169.254.7.9/16 STUB_METHOD=auto STUB_PROBE=none STUB_DNS=none run "$PN" --direct-cable --lang sv network)
