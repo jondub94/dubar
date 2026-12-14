@@ -1,6 +1,6 @@
 # D.U.B.A.R. – användarmanual
 
-*Diagnostic Utility Before Admin Resolution.* Kort manual på svenska. Samma innehåll finns som utskriftsvänlig sida: [MANUAL.html](MANUAL.html).
+*Diagnostic Utility Before Admin Resolution.* Kort manual på svenska. Samma innehåll finns som webbsida med flikar: [MANUAL.html](MANUAL.html).
 
 ## 1. Vad är D.U.B.A.R.?
 
@@ -68,14 +68,71 @@ I rapportmappen finns tre saker att skicka:
 
 Rapporten innehåller datornamn, användarnamn och IP-adresser. Ska den delas utanför IT: kryssa i **Anonymisera** (skriv `j`) innan körning och läs igenom rapporten innan du skickar den.
 
-## 9. Vad den gör inte
+## 9. F.I.X.A.R.: fixa det som går
 
-- Den **ändrar ingenting** på datorn. Det finns inget ”fixa”-läge.
+F.I.X.A.R. (Fix Issues X-plained After Review) är följeslagaren till D.U.B.A.R. Den läser den senaste D.U.B.A.R.-rapporten, letar efter fynd den kan fixa och föreslår fixarna en i taget. Bara Windows.
+
+**Så startar du**
+
+1. Kör först D.U.B.A.R. så det finns en rapport.
+2. Dubbelklicka på **`Starta-FIXAR-som-admin.bat`** och svara Ja när Windows frågar om administratörsrättigheter. De flesta fixar kräver admin.
+3. F.I.X.A.R. visar varje förslag med det exakta kommandot och frågar om du vill köra det. Svara `j` för ja.
+
+**Tre regler**
+
+- **Inget körs utan ett ja.** Standardsvaret är nej, så Enter betyder nej.
+- **Bara riskfria fixar kan köras.** Allt riskigare är bara ett råd, till exempel ”kontakta IT”. Det gäller bland annat avstängda tjänster och en WMI som har stannat.
+- **Pin kör aldrig något på distans.** Jaet ges alltid vid datorn.
+
+**Efter varje fix** kör F.I.X.A.R. D.U.B.A.R. igen för det symptomet och kollar att fyndet är borta. Är det kvar erbjuds ångra om det finns, annars står det ”stoppa här och kontakta IT”. Resten av fixarna hoppas då över.
+
+**Fixar i version 1**
+
+| Fix | Vad den gör | Bra att veta |
+|---|---|---|
+| `FIX_FLUSH_DNS` | Töm DNS-cachen | Hjälper när en sida inte hittas men internet verkar fungera |
+| `FIX_RENEW_IP` | Förnya IP-adressen | Nätverket bryts en kort stund. Erbjuds inte via direktkabel till Pin |
+| `FIX_RESTART_SPOOLER` | Starta om utskriftskön | Hjälper när utskrifter hänger sig |
+| `FIX_START_DNSCACHE` | Starta DNS-klienten | Startar tjänsten om den har stannat |
+| `FIX_START_AUDIO` | Starta ljudtjänsterna | Startar Windows ljudtjänster om dom har stannat |
+| `FIX_SYNC_TIME` | Synka klockan | Rättar en klocka som går fel |
+| `FIX_GPUPDATE` | Uppdatera grupprinciper | Bara på domänanslutna datorer |
+| `FIX_CLEAR_TEAMS_CACHE_NEW / _CLASSIC` | Rensa Teams-cachen | Teams måste vara stängt. F.I.X.A.R. måste köras som den inloggade användaren |
+
+**Loggen** sparas i `reports\_fixar\fixar_<dator>_<tid>.json` och `.txt`. Var rapporten anonymiserad står en kod i stället för datornamnet.
+
+> **Jobbdator:** på en dator som någon annan ansvarar för ska du fråga IT innan du kör F.I.X.A.R. Den ändrar saker och behöver admin.
+
+## 10. Kolla en telefon
+
+D.U.B.A.R. kan också läsa av en telefon som sitter i datorn med USB-kabel. Den läser bara: inget ändras på telefonen och inga fixar görs. Du får en rapport med råd, precis som för datorn.
+
+| Dator | Android och GrapheneOS | iPhone |
+|---|---|---|
+| Mac | `Starta-Telefon-Mac.command` (kräver `adb`) | samma fil (kräver libimobiledevice) |
+| Linux | `bash starta-telefon-linux.sh` (kräver paketet `adb`) | samma fil (kräver `libimobiledevice-utils` och `usbmuxd`) |
+| Windows | `Starta-Telefon-Windows.bat` (kräver Googles `adb`, se nedan) | går inte, koppla in den i en Mac, Linux eller D.A.G.A.G. |
+
+**Android:** Inställningar > Om telefonen, tryck på Byggnummer 7 gånger. Gå sedan till Inställningar > System > Utvecklaralternativ och slå på USB-felsökning. Koppla in telefonen och tryck **Tillåt** på telefonen.
+
+**GrapheneOS:** samma som Android, men lås upp telefonen innan du kopplar in den. GrapheneOS stänger USB-data när telefonen är låst.
+
+**iPhone:** lås upp telefonen, koppla in den och tryck **Lita på**.
+
+**adb på Windows:** ladda ner Googles *SDK Platform-Tools* från developer.android.com/tools/releases/platform-tools och lägg `adb.exe`, `AdbWinApi.dll` och `AdbWinUsbApi.dll` i mappen `tools\adb` på USB-minnet. D.U.B.A.R. skickar inte med adb.
+
+Den kollar version och säkerhetsuppdatering, batteriets hälsa och temperatur, lagring, flygläge, Wi-Fi, mobildata, automatisk tid, appar som kraschar och hur länge telefonen varit igång. Serienummer, IMEI, telefonnummer, nätverksnamn och telefonens namn sparas aldrig.
+
+> **Slå av USB-felsökning igen när du är klar**, särskilt på GrapheneOS. Jobbtelefoner kan ha utvecklaralternativen spärrade: fråga IT först.
+
+## 11. Vad den gör inte
+
+- Den **ändrar ingenting** på datorn. D.U.B.A.R. har inget ”fixa”-läge. Fixar görs av F.I.X.A.R., och bara efter ett ja.
 - Den **installerar ingenting**.
 - Den **skickar ingenting** till någon. Rapporterna stannar på USB-minnet (om det är skrivskyddat: i mappen `Dubar-rapporter` på skrivbordet).
 - Den samlar inga lösenord, personliga filer eller webbhistorik. Nätverkskontrollen kontaktar bara de adresser Windows, macOS och Android själva använder för att testa internet.
 
-## 10. Felsökning
+## 12. Felsökning
 
 - **Windows stoppar filen eller skripten:** avblockera ZIP-filen före uppackning (se ovan). Kräver företaget signerade skript kan bara IT lösa det.
 - **Mac säger ”okänd utvecklare”:** högerklicka på `Starta-Mac.command` > Öppna.

@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "version": "2026.12.03-1",
+  "fixes": [
+    {
+      "id": "FIX_FLUSH_DNS",
+      "matches": ["pattern:net-dns-fail"],
+      "title": { "en": "Clear the DNS cache", "sv": "Töm DNS-cachen" },
+      "explain": {
+        "en": "Windows remembers the addresses of web sites for a while. If a wrong or old address is stuck there, names stop working. This empties that memory so Windows asks again. Nothing else is changed.",
+        "sv": "Windows kommer ihåg adresserna till webbplatser en stund. Har en fel eller gammal adress fastnat där slutar namnen att fungera. Det här tömmer det minnet så att Windows frågar på nytt. Inget annat ändras."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "low",
+      "admin": true,
+      "symptom": "network",
+      "conditions": [],
+      "capture": null,
+      "command": "Clear-DnsClientCache",
+      "undo": null
+    },
+    {
+      "id": "FIX_RENEW_IP",
+      "matches": ["pattern:net-apipa"],
+      "title": { "en": "Ask the network for a new IP address", "sv": "Be nätverket om en ny IP-adress" },
+      "explain": {
+        "en": "The computer has a 169.254 address, which means it got no address from the network. This lets go of the address and asks the network (DHCP) for a new one.",
+        "sv": "Datorn har en 169.254-adress, vilket betyder att den inte fick någon adress från nätverket. Det här släpper adressen och ber nätverket (DHCP) om en ny."
+      },
+      "warn": {
+        "en": "The network drops for a few seconds. Save what you are doing in web apps first.",
+        "sv": "Nätverket bryts några sekunder. Spara det du håller på med i webbappar först."
+      },
+      "risk": "low",
+      "admin": true,
+      "symptom": "network",
+      "conditions": [],
+      "capture": "ipconfig /all",
+      "command": "ipconfig /release; ipconfig /renew",
+      "undo": null
+    },
+    {
+      "id": "FIX_RESTART_SPOOLER",
+      "matches": ["SVC_STOPPED_SPOOLER"],
+      "title": { "en": "Restart the print spooler", "sv": "Starta om utskriftskön" },
+      "explain": {
+        "en": "The print spooler is the Windows service that sends documents to printers. It has stopped. This starts it again. Documents waiting in the queue are kept.",
+        "sv": "Utskriftskön är den Windows-tjänst som skickar dokument till skrivare. Den har stannat. Det här startar den igen. Dokument som väntar i kön finns kvar."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "low",
+      "admin": true,
+      "symptom": "printer",
+      "conditions": [],
+      "capture": "Get-Service -Name Spooler",
+      "command": "Restart-Service -Name Spooler -Force",
+      "undo": null
+    },
+    {
+      "id": "FIX_START_DNSCACHE",
+      "matches": ["SVC_STOPPED_DNSCACHE"],
+      "title": { "en": "Start the DNS Client service", "sv": "Starta tjänsten DNS-klient" },
+      "explain": {
+        "en": "The DNS Client service turns names like microsoft.com into addresses. It has stopped, so names do not work. This starts it again.",
+        "sv": "Tjänsten DNS-klient gör om namn som microsoft.com till adresser. Den har stannat, så namn fungerar inte. Det här startar den igen."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "low",
+      "admin": true,
+      "symptom": "network",
+      "conditions": [],
+      "capture": "Get-Service -Name Dnscache",
+      "command": "Start-Service -Name Dnscache",
+      "undo": null
+    },
+    {
+      "id": "FIX_START_AUDIO",
+      "matches": ["SVC_STOPPED_AUDIOSRV", "SVC_STOPPED_AUDIOENDPOINTBUILDER"],
+      "title": { "en": "Start the Windows sound services", "sv": "Starta Windows ljudtjänster" },
+      "explain": {
+        "en": "Windows needs two services for sound: Windows Audio and the Audio Endpoint Builder. At least one of them has stopped. This starts them again.",
+        "sv": "Windows behöver två tjänster för ljud: Windows-ljud och Byggare av ljudslutpunkter. Minst en av dem har stannat. Det här startar dem igen."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "low",
+      "admin": true,
+      "symptom": "audio",
+      "conditions": [],
+      "capture": "Get-Service -Name AudioEndpointBuilder, Audiosrv",
+      "command": "Start-Service -Name AudioEndpointBuilder, Audiosrv",
+      "undo": null
+    },
+    {
+      "id": "FIX_SYNC_TIME",
+      "matches": ["CLOCK_OFF"],
+      "title": { "en": "Sync the clock with the time server", "sv": "Synka klockan mot tidsservern" },
+      "explain": {
+        "en": "The clock is wrong, which breaks sign-in and secure web pages. This starts the Windows Time service if it has stopped and asks it to fetch the right time now.",
+        "sv": "Klockan går fel, och då slutar inloggning och säkra webbsidor att fungera. Det här startar tjänsten Windows-tid om den har stannat och ber den hämta rätt tid nu."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "low",
+      "admin": true,
+      "symptom": "signin",
+      "conditions": [],
+      "capture": "Get-Service -Name W32Time",
+      "command": "Start-Service -Name W32Time; w32tm /resync",
+      "undo": null
+    },
+    {
+      "id": "FIX_GPUPDATE",
+      "matches": ["GPO_STALE"],
+      "title": { "en": "Fetch group policy again", "sv": "Hämta grupprinciperna på nytt" },
+      "explain": {
+        "en": "Group policy is the company's settings for this computer. They have not been updated for over a week. This asks the domain for them again.",
+        "sv": "Grupprinciper är företagets inställningar för datorn. De har inte uppdaterats på över en vecka. Det här hämtar dem från domänen igen."
+      },
+      "warn": {
+        "en": "Takes up to a minute. Windows may ask you to sign out or restart afterwards; you can do that later.",
+        "sv": "Tar upp till en minut. Windows kan be dig logga ut eller starta om efteråt; det kan du göra senare."
+      },
+      "risk": "low",
+      "admin": true,
+      "symptom": "signin",
+      "conditions": ["domain_joined"],
+      "capture": null,
+      "command": "gpupdate /force /wait:45",
+      "undo": null
+    },
+    {
+      "id": "FIX_CLEAR_TEAMS_CACHE_NEW",
+      "matches": ["TEAMS_CACHE_LARGE_NEW"],
+      "title": { "en": "Empty the cache of new Teams", "sv": "Töm cachen för nya Teams" },
+      "explain": {
+        "en": "Teams keeps temporary files that can grow large and cause odd errors. This deletes what is in the cache folder (LocalCache) and nothing else. Chats, files and meetings are stored in the cloud.",
+        "sv": "Teams sparar tillfälliga filer som kan växa sig stora och ge konstiga fel. Det här tar bort det som ligger i cachemappen (LocalCache) och inget annat. Chattar, filer och möten ligger i molnet."
+      },
+      "warn": {
+        "en": "Teams may ask you to sign in again and starts a bit slower the first time.",
+        "sv": "Teams kan be dig logga in igen och startar lite långsammare första gången."
+      },
+      "risk": "low",
+      "admin": false,
+      "symptom": "office",
+      "conditions": ["console_user", "teams_closed"],
+      "capture": null,
+      "command": "Remove-Item -Path \"$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\*\" -Recurse -Force",
+      "undo": null
+    },
+    {
+      "id": "FIX_CLEAR_TEAMS_CACHE_CLASSIC",
+      "matches": ["TEAMS_CACHE_LARGE_CLASSIC"],
+      "title": { "en": "Empty the cache of classic Teams", "sv": "Töm cachen för klassiska Teams" },
+      "explain": {
+        "en": "Classic Teams keeps temporary files that can grow large and cause odd errors. This deletes what is in its folder (AppData\\Roaming\\Microsoft\\Teams) and nothing else. Chats, files and meetings are stored in the cloud.",
+        "sv": "Klassiska Teams sparar tillfälliga filer som kan växa sig stora och ge konstiga fel. Det här tar bort det som ligger i dess mapp (AppData\\Roaming\\Microsoft\\Teams) och inget annat. Chattar, filer och möten ligger i molnet."
+      },
+      "warn": {
+        "en": "Teams may ask you to sign in again and starts a bit slower the first time.",
+        "sv": "Teams kan be dig logga in igen och startar lite långsammare första gången."
+      },
+      "risk": "low",
+      "admin": false,
+      "symptom": "office",
+      "conditions": ["console_user", "teams_closed"],
+      "capture": null,
+      "command": "Remove-Item -Path \"$env:APPDATA\\Microsoft\\Teams\\*\" -Recurse -Force",
+      "undo": null
+    },
+    {
+      "id": "FIX_REC_SERVICE_DISABLED",
+      "matches": ["SVC_DISABLED_SPOOLER", "SVC_DISABLED_DNSCACHE", "SVC_DISABLED_AUDIOSRV", "SVC_DISABLED_AUDIOENDPOINTBUILDER", "SVC_DISABLED_WINMGMT", "SVC_DISABLED_WUAUSERV", "SVC_DISABLED_BITS"],
+      "title": { "en": "A Windows service is turned off (disabled)", "sv": "En Windows-tjänst är avstängd (inaktiverad)" },
+      "explain": {
+        "en": "The service is set to never start. Turning it back on changes how the computer is set up, and it may have been done on purpose, so F.I.X.A.R. does not do it. Contact IT.",
+        "sv": "Tjänsten är inställd på att aldrig starta. Att slå på den igen ändrar hur datorn är uppsatt, och det kan ha gjorts med flit, så F.I.X.A.R. gör det inte. Kontakta IT."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "medium",
+      "admin": true,
+      "symptom": null,
+      "conditions": [],
+      "capture": null,
+      "command": null,
+      "undo": null
+    },
+    {
+      "id": "FIX_REC_WMI_STOPPED",
+      "matches": ["SVC_STOPPED_WINMGMT"],
+      "title": { "en": "The WMI service has stopped", "sv": "Tjänsten WMI har stannat" },
+      "explain": {
+        "en": "WMI is used by many other services and by management tools. Restarting it also restarts the services that depend on it, so F.I.X.A.R. leaves it to IT. A restart of the computer often helps. Contact IT if it does not.",
+        "sv": "WMI används av många andra tjänster och av hanteringsverktyg. Startas den om startas också tjänsterna som hänger på den om, så F.I.X.A.R. lämnar det till IT. En omstart av datorn hjälper ofta. Kontakta IT om den inte gör det."
+      },
+      "warn": { "en": "", "sv": "" },
+      "risk": "high",
+      "admin": true,
+      "symptom": null,
+      "conditions": [],
+      "capture": null,
+      "command": null,
+      "undo": null
+    }
+  ]
+}

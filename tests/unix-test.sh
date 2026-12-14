@@ -340,9 +340,9 @@ PATH="$PN" NO_OPEN=1 sh "$ROOT/mac-linux/dubar.sh" --lang en signin > "$TMP/out.
 check 'grep -q "Done:" "$TMP/out.txt"' 'started with sh (dash): runs again with bash and finishes'
 mkdir -p "$TMP/old/mac-linux"; sed 's/^TOOL_DATE="[0-9-]*"/TOOL_DATE="2020-01-01"/' "$ROOT/mac-linux/dubar.sh" > "$TMP/old/mac-linux/dubar.sh"
 PATH="$PN" NO_OPEN=1 bash "$TMP/old/mac-linux/dubar.sh" --lang en signin > "$TMP/out.txt" 2>&1
-check 'python3 -c "import json,glob,sys; d=json.load(open(glob.glob(sys.argv[1])[0])); assert any(f[\"title\"]==\"This DUBAR is old\" for f in d[\"findings\"])" "$TMP/old/reports/*/results.json"' 'a copy older than a year says so in the report'
+check 'python3 -c "import json,glob,sys; d=json.load(open(glob.glob(sys.argv[1])[0])); assert any(f[\"title\"]==\"This D.U.B.A.R. is old\" for f in d[\"findings\"])" "$TMP/old/reports/*/results.json"' 'a copy older than a year says so in the report'
 R=$(run "$PN" --lang en signin)
-check '[ "$(status "$R" "This DUBAR is old")" = MISSING ]' 'a new copy says nothing about its age'
+check '[ "$(status "$R" "This D.U.B.A.R. is old")" = MISSING ]' 'a new copy says nothing about its age'
 
 echo "Speed (1.5): text helpers without programs, system_profiler in parallel"
 eval "$(sed -n '/^shopt -u patsub/p;/^esc() /p;/^hesc() /p;/^e() /p;/^ol() /p;/^oneline() /p' "$ROOT/mac-linux/dubar.sh")"

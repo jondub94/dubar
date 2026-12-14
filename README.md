@@ -1,18 +1,14 @@
-# D.U.B.A.R. - Diagnostic Utility Before Admin Resolution
+# DUBAR
 
-[![CI](https://github.com/jondub94/dubar/actions/workflows/ci.yml/badge.svg)](https://github.com/jondub94/dubar/actions/workflows/ci.yml)
+**Diagnostic Utility Before Admin Resolution**
 
 **A read-only troubleshooting kit you carry on a USB stick.** Plug it into a Windows, Mac or Linux computer, pick what's wrong ("no sound", "brightness keys don't work", "the camera doesn't show up in Teams"), and it runs targeted checks and writes a plain-language report: the most likely cause, what to do about it, and everything it looked at. Run it before you escalate to an admin.
-
-**Related:** D.A.G.A.G. – a Raspberry Pi box that hands D.U.B.A.R. to a directly cabled computer: https://github.com/jondub94/dagag
-
-**User manual (Swedish):** [MANUAL.html](MANUAL.html) (printable, works offline) or [MANUAL.md](MANUAL.md).
 
 ![The report: most likely cause first, then every check](docs/screenshots/report-light.png)
 
 ## Why
 
-Most helpdesk tickets start the same way: the user says something is broken, and someone spends 20 minutes collecting the same facts (uptime, pending restarts, drivers, audio device, network, sign-in state) before the actual troubleshooting starts. D.U.B.A.R. does that collection in about a minute, without installing anything and without changing anything on the machine, and leaves a ZIP you can attach to the ticket.
+Most helpdesk tickets start the same way: the user says something is broken, and someone spends 20 minutes collecting the same facts (uptime, pending restarts, drivers, audio device, network, sign-in state) before the actual troubleshooting starts. DUBAR does that collection in about a minute, without installing anything and without changing anything on the machine, and leaves a ZIP you can attach to the ticket.
 
 ## Features
 
@@ -30,7 +26,9 @@ Most helpdesk tickets start the same way: the user says something is broken, and
 - **Knows when Windows or macOS is out of support.** Windows 10 and older Windows 11 versions, and macOS versions Apple no longer patches, get a warning. On Windows 10 the report says whether the computer can be upgraded to Windows 11 (TPM 2.0, UEFI, Secure Boot, processor, memory, disk, and Windows' own compatibility check), whether only a BIOS setting is missing, and whether a paid ESU licence still covers it.
 - **Spots hardware running below its speed.** Memory slower than it is rated for (XMP/EXPO off) or on a single channel, a 144 Hz screen at 60 Hz, hardware errors (WHEA, machine check, EDAC), an old BIOS and a missing AMD chipset driver. On Windows 10 it also says when an MBR disk with Legacy boot is what blocks Windows 11, and how to convert it (D.U.B.A.R. never does it).
 - **Knows when it is getting old itself.** A copy more than a year old says so in the report, and support dates that have not been updated for 18 months are marked as possibly out of date, instead of being trusted.
-- **Read-only by design.** No settings, services, drivers or files are changed. There is no "fix" mode.
+- **Read-only by design.** No settings, services, drivers or files are changed. There is no "fix" mode in D.U.B.A.R. itself.
+
+**Fixing what it finds: F.I.X.A.R.** D.U.B.A.R. itself never changes anything. Its companion F.I.X.A.R. (Fix Issues X-plained After Review, Windows only) reads the latest report and offers low-risk fixes one at a time (flush DNS, restart the print spooler, sync the clock and so on). It shows the exact command first, nothing runs without a yes (Enter = no), riskier findings only get advice, and it re-runs the check afterwards to see that the finding is gone. Start it with `Starta-FIXAR-som-admin.bat` / `Start-FIXAR-as-admin.bat`. See [MANUAL.md](MANUAL.md).
 - **English and Swedish** from the same script. The language follows the computer's display language, or you pick it with `-Lang` / `--lang` (the `Starta-*` launchers use Swedish).
 - **Quick.** Slow reads run in the background while the other checks run, and the report ends with the run time and the slowest checks (`timings` in `results.json`), so a slow computer or a slow check is easy to spot.
 - **No dependencies.** Windows PowerShell 5.1 on Windows 10/11; bash 3.2+ on macOS and Linux. Nothing to install.
@@ -41,15 +39,6 @@ Most helpdesk tickets start the same way: the user says something is broken, and
 | ![Symptom menu and progress](docs/screenshots/terminal.png) | ![Report in dark mode](docs/screenshots/report-dark.png) |
 
 ## Quick start
-
-**Put it on a USB stick**
-
-1. On https://github.com/jondub94/dubar click **Code > Download ZIP**.
-2. Unzip it (on Windows: right-click the ZIP > Properties > Unblock first).
-3. Copy the whole folder to the USB stick.
-4. Plug the stick into the computer with the problem and start the launcher below.
-
-A step-by-step guide for non-technical users, in Swedish: [MANUAL.html](MANUAL.html) / [MANUAL.md](MANUAL.md).
 
 Copy the repository to a USB stick (or anywhere), then:
 
@@ -198,7 +187,7 @@ Every push runs, in order (and the whole pipeline also runs on the 3rd of every 
    - `tests/unix-test.sh` runs the macOS/Linux script with commands added or hidden through `PATH` (no `ip`, no sound server, muted PulseAudio, Swedish).
 3. **Real runs** in both languages, and anonymized, on `ubuntu-latest`, `macos-latest`, `windows-latest` (Windows PowerShell 5.1) and Ubuntu 26.04 (Rust coreutils and sudo-rs). Every `results.json` is validated against [the schema](docs/results.schema.json) and the reports are uploaded as build artifacts.
 
-4. **Known bugs:** every mistake D.U.B.A.R. has made on a real computer is listed in [docs/known-bugs.md](docs/known-bugs.md), with a rule in `tests/check-reports.py`. CI checks its own reports with it, and `tests/regression-test.sh` checks that the rule catches a sample report of each bug. After a round of real runs, check the reports from the stick the same way: `python3 tests/check-reports.py /path/to/stick/reports`.
+4. **Known bugs:** every mistake DUBAR has made on a real computer is listed in [docs/known-bugs.md](docs/known-bugs.md), with a rule in `tests/check-reports.py`. CI checks its own reports with it, and `tests/regression-test.sh` checks that the rule catches a sample report of each bug. After a round of real runs, check the reports from the stick the same way: `python3 tests/check-reports.py /path/to/stick/reports`.
 
 Locally:
 
@@ -223,7 +212,7 @@ bash start-linux.sh --no-open all; echo "exit code $?"
 
 ## På svenska
 
-D.U.B.A.R. är ett felsökningsverktyg som körs från ett USB-minne på Windows, Mac och Linux. Du väljer vad som inte fungerar (en eller flera siffror, t.ex. `1 4`), och verktyget läser av datorn utan att ändra något och skriver en rapport med mest trolig orsak, vad du ska göra och en tidslinje över vad som har ändrats senaste 30 dagarna. Nätverk och inloggning kontrolleras som **felsökningsstegar**: rapporten visar steg för steg var det tar stopp och vilken känd orsak som passar. Kontroller som gäller en annan sorts dator (till exempel Fn-tangenter eller inbyggd kamera på en stationär dator) visas ändå, men som Info med en kort notering, *(Gäller bärbara datorer - det här är en stationär dator.)*. Det verktyget inte kunde kontrollera står under **Inte kontrollerat**, och händelser strax innan visas som **Kan hänga ihop**, aldrig som orsak.
+DUBAR är ett felsökningsverktyg som körs från ett USB-minne på Windows, Mac och Linux. Du väljer vad som inte fungerar (en eller flera siffror, t.ex. `1 4`), och verktyget läser av datorn utan att ändra något och skriver en rapport med mest trolig orsak, vad du ska göra och en tidslinje över vad som har ändrats senaste 30 dagarna. Nätverk och inloggning kontrolleras som **felsökningsstegar**: rapporten visar steg för steg var det tar stopp och vilken känd orsak som passar. Kontroller som gäller en annan sorts dator (till exempel Fn-tangenter eller inbyggd kamera på en stationär dator) visas ändå, men som Info med en kort notering, *(Gäller bärbara datorer - det här är en stationär dator.)*. Det verktyget inte kunde kontrollera står under **Inte kontrollerat**, och händelser strax innan visas som **Kan hänga ihop**, aldrig som orsak.
 
 | System | Kör | Fler kontroller |
 |---|---|---|

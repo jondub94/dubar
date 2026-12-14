@@ -29,9 +29,9 @@ $ProgressPreference    = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$ToolVersion = '1.6.1'
+$ToolVersion = '1.8.0'
 # Release date of this version: a copy that is more than a year old says so in the report (the world around it has moved on)
-$ToolDate = '2026-12-01'
+$ToolDate = '2026-12-07'
 # Known MDM server host names (one row = one substring and one vendor). Anything else shows as 'other' with its address.
 $MdmVendors = [ordered]@{ 'manage.microsoft.com' = 'intune'; 'jamfcloud.com' = 'jamf'; 'kandji.io' = 'kandji'; 'awmdm.com' = 'workspace_one'; 'mosyle.com' = 'mosyle' }
 if (-not $Lang) { $Lang = if ((Get-UICulture).TwoLetterISOLanguageName -eq 'sv') { 'sv' } else { 'en' } }
@@ -81,7 +81,7 @@ $SymptomNames = [ordered]@{
 
 if (-not $Symptom) {
   Write-Host ''
-  Write-Host (L '  DUBAR - what is not working?' '  DUBAR - vad är det som inte fungerar?') -ForegroundColor Cyan
+  Write-Host (L '  D.U.B.A.R. - what is not working?' '  D.U.B.A.R. - vad är det som inte fungerar?') -ForegroundColor Cyan
   Write-Host (L '  (this tool only reads the computer, it changes nothing)' '  (verktyget läser bara av datorn, det ändrar ingenting)') -ForegroundColor DarkGray
   Write-Host ''
   $keys = @($SymptomNames.PSBase.Keys)  # PSBase: a key named "keys" would otherwise hide the .Keys property
@@ -264,11 +264,13 @@ function Add-Finding {
     [string[]]$Tags = @(), [int]$Weight = 5, [switch]$Admin,
     # -Only: the check is about one kind of computer. On another kind it is still shown, as Info with a note (see Set-Applicability).
     # -KeepIfSymptom: keep Warning/Error anyway when the person picked one of these symptoms. -OnlyNote: a note instead of the standard one.
-    [ValidateSet('', 'laptop', 'desktop', 'work_account')][string]$Only = '', [string[]]$KeepIfSymptom = @(), [string]$OnlyNote = ''
+    [ValidateSet('', 'laptop', 'desktop', 'work_account')][string]$Only = '', [string[]]$KeepIfSymptom = @(), [string]$OnlyNote = '',
+    # -Id: stable finding id for F.I.X.A.R. (1.7), upper case letters, digits and _ ; written to results.json as "id" when set
+    [ValidatePattern('^([A-Z][A-Z0-9_]*)?$')][string]$Id = ''
   )
   [void]$script:Findings.Add([pscustomobject]@{
     Area=$Area; Title=$Title; Status=$Status; Text=$Text; Fix=$Fix; Details=$Details
-    Tags=$Tags; Weight=$Weight; Admin=[bool]$Admin; Only=$Only; KeepIfSymptom=@($KeepIfSymptom); OnlyNote=$OnlyNote; NotApplicable=$false
+    Tags=$Tags; Weight=$Weight; Admin=[bool]$Admin; Only=$Only; KeepIfSymptom=@($KeepIfSymptom); OnlyNote=$OnlyNote; NotApplicable=$false; Id=$Id
   })
 }
 
@@ -491,9 +493,9 @@ Invoke-Check (L 'Basic computer info' 'Grundinfo om datorn') @('base') {
   $script:Facts[(L 'Computer' 'Dator')]             = $Computer
   $toolAge = [int]($Now - [datetime]::ParseExact($ToolDate, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).TotalDays
   if ($toolAge -gt 365) {
-    Add-Finding -Area (L 'Tool' 'Verktyget') -Title (L 'This DUBAR is old' 'Den här DUBAR är gammal') -Status Info -Weight 2 `
-      -Text (L "This copy of DUBAR (version $ToolVersion) is from $ToolDate, $([math]::Floor($toolAge / 30)) months ago. Windows has changed since then, so some checks and dates may be out of date." "Den här kopian av DUBAR (version $ToolVersion) är från $ToolDate, för $([math]::Floor($toolAge / 30)) månader sedan. Windows har ändrats sedan dess, så vissa kontroller och datum kan vara inaktuella.") `
-      -Fix (L 'Check for a newer version of DUBAR and copy it to the stick.' 'Kolla om det finns en nyare version av DUBAR och kopiera den till stickan.')
+    Add-Finding -Area (L 'Tool' 'Verktyget') -Title (L 'This D.U.B.A.R. is old' 'Den här D.U.B.A.R. är gammal') -Status Info -Weight 2 `
+      -Text (L "This copy of D.U.B.A.R. (version $ToolVersion) is from $ToolDate, $([math]::Floor($toolAge / 30)) months ago. Windows has changed since then, so some checks and dates may be out of date." "Den här kopian av D.U.B.A.R. (version $ToolVersion) är från $ToolDate, för $([math]::Floor($toolAge / 30)) månader sedan. Windows har ändrats sedan dess, så vissa kontroller och datum kan vara inaktuella.") `
+      -Fix (L 'Check for a newer version of D.U.B.A.R. and copy it to the stick.' 'Kolla om det finns en nyare version av D.U.B.A.R. och kopiera den till stickan.')
   }
   if ($Anonymize) { $script:Facts[(L 'Anonymized' 'Anonymiserad')] = L 'yes - names, addresses and IDs are replaced with codes' 'ja - namn, adresser och ID:n är utbytta mot koder' }
   $script:Facts[(L 'User' 'Användare')]             = "$env:USERDOMAIN\$env:USERNAME"
@@ -684,7 +686,7 @@ Invoke-Check (L 'Windows version and support' 'Windows-version och support') @('
            elseif ($rd.SettingOnly) { L 'IT: turn on Secure Boot (and TPM/PTT/fTPM if it is off) in the BIOS/UEFI settings, then upgrade to Windows 11 via Windows Update.' 'IT: slå på Secure Boot (och TPM/PTT/fTPM om den är av) i BIOS/UEFI-inställningarna och uppgradera sedan till Windows 11 via Windows Update.' }
            elseif ($rd.LegacyMbr) { L 'IT: back up first. In an admin Command Prompt run mbr2gpt /validate /allowFullOS, then mbr2gpt /convert /allowFullOS. Right after, restart into the BIOS/UEFI settings, turn CSM/Legacy off and UEFI on (Secure Boot too), then upgrade via Windows Update. D.U.B.A.R. never runs mbr2gpt itself.' 'IT: ta backup först. I en Kommandotolk som admin kör mbr2gpt /validate /allowFullOS och sedan mbr2gpt /convert /allowFullOS. Starta direkt efteråt om till BIOS/UEFI-inställningarna, slå av CSM/Legacy och slå på UEFI (och Secure Boot), och uppgradera sedan via Windows Update. D.U.B.A.R. kör aldrig mbr2gpt själv.' }
            elseif ($rd.Ready -eq $false) { L 'Plan to replace the computer, or buy Extended Security Updates (ESU) for Windows 10 as a stopgap. Contact IT.' 'Planera byte av datorn, eller köp förlängda säkerhetsuppdateringar (ESU) för Windows 10 som tillfällig lösning. Kontakta IT.' }
-           else { L "Run Microsoft's PC Health Check app, or run DUBAR as admin for a full reading. Contact IT." 'Kör Microsofts app PC Hälsokontroll, eller kör DUBAR som admin för en fullständig avläsning. Kontakta IT.' })
+           else { L "Run Microsoft's PC Health Check app, or run D.U.B.A.R. as admin for a full reading. Contact IT." 'Kör Microsofts app PC Hälsokontroll, eller kör D.U.B.A.R. som admin för en fullständig avläsning. Kontakta IT.' })
   if ($esuEnd -and $Now.Date -le [datetime]::ParseExact($esuEnd, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)) {
     Add-Finding -Area 'System' -Title $title -Status Info -Weight 3 -Details $rd.Details `
       -Text ((L "$cap gets security updates through a paid ESU licence until {0}. Plan for Windows 11 before then.{1}" "$cap får säkerhetsuppdateringar genom en betald ESU-licens till {0}. Planera för Windows 11 innan dess.{1}") -f $esuEnd, $upg) -Fix $fix
@@ -799,12 +801,12 @@ Invoke-Check (L 'Clock and time sync' 'Klocka och tidssynk') @('base') {
   if ($null -eq $diff) {
     Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status Info -Text (L "Could not compare with internet time (no connection?). Time zone: $tz" "Kunde inte jämföra med internettid (ingen anslutning?). Tidszon: $tz")
   } elseif ([math]::Abs($diff) -gt 300) {
-    Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status Error -Weight 9 -Tags @('signin','office','network') `
+    Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status Error -Weight 9 -Tags @('signin','office','network') -Id 'CLOCK_OFF' `
       -Text (L "The clock is $diff seconds off from Microsoft's servers. A wrong clock causes strange errors with sign-in, MFA and certificates." "Datorns klocka skiljer sig $diff sekunder från Microsofts servrar. Fel tid ger konstiga fel vid inloggning, MFA och certifikat.") `
       -Fix (L 'Settings > Time & language > Date & time > turn on "Set time automatically" and click "Sync now".' 'Inställningar > Tid och språk > Datum och tid > slå på "Ange tid automatiskt" och klicka "Synkronisera nu".')
     $script:ClockFinding = $script:Findings[$script:Findings.Count - 1]
   } elseif ([math]::Abs($diff) -gt 60) {
-    Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status Warning -Tags @('signin') -Text (L "The clock is $diff seconds off." "Klockan skiljer $diff sekunder.") -Fix (L 'Settings > Time & language > Sync now.' 'Inställningar > Tid och språk > Synkronisera nu.')
+    Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status Warning -Tags @('signin') -Id 'CLOCK_OFF' -Text (L "The clock is $diff seconds off." "Klockan skiljer $diff sekunder.") -Fix (L 'Settings > Time & language > Sync now.' 'Inställningar > Tid och språk > Synkronisera nu.')
   } else { Add-Finding -Area 'System' -Title (L 'Clock is correct' 'Klockan går rätt') -Status OK -Text (L "The clock is correct (off by $diff s). Time zone: $tz" "Klockan stämmer (skillnad $diff s). Tidszon: $tz") }
 }
 
@@ -823,12 +825,42 @@ Invoke-Check (L 'Important services' 'Viktiga tjänster') @('base') {
     $lines += (L "{0} ({1}): {2}, startup: {3}" "{0} ({1}): {2}, start: {3}") -f $svcs[$k], $k, $s.Status, $s.StartType
     $problem = ($s.StartType -eq 'Disabled') -or (($k -in $mustRun) -and $s.Status -ne 'Running')
     if ($problem) {
-      Add-Finding -Area (L 'Services' 'Tjänster') -Title (L "Service: $($svcs[$k])" "Tjänsten $($svcs[$k])") -Status Error -Weight 9 -Tags $tagMap[$k] `
+      $svcId = $(if ($s.StartType -eq 'Disabled') { 'SVC_DISABLED_' } else { 'SVC_STOPPED_' }) + $k.ToUpperInvariant()
+      Add-Finding -Area (L 'Services' 'Tjänster') -Title (L "Service: $($svcs[$k])" "Tjänsten $($svcs[$k])") -Status Error -Weight 9 -Tags $tagMap[$k] -Id $svcId `
         -Text (L "The service $k is $($s.Status) (startup: $($s.StartType)). It is needed for this to work." "Tjänsten $k är $($s.Status) (start: $($s.StartType)). Den behövs för att det ska fungera.") `
         -Fix (L "Restart the computer. If that doesn't help: open services.msc, find $k and start it (needs admin). Check with IT first." "Starta om datorn. Hjälper inte det: öppna services.msc, leta upp $k och starta den (kräver admin). Stäm av med IT först.")
     }
   }
   Add-Finding -Area (L 'Services' 'Tjänster') -Title (L 'Overview of important services' 'Översikt viktiga tjänster') -Status Info -Text (L 'Status of the services this tool cares about.' 'Status för de tjänster verktyget bryr sig om.') -Details ($lines -join "`n")
+}
+
+# Group policy not refreshed (1.7): only on a computer joined to an on-prem domain. Reads when the computer policy was last applied.
+Invoke-Check (L 'Group Policy refresh' 'Uppdatering av grupprincip') @('signin','office','network') {
+  if (-not $CS.PartOfDomain) { return }
+  $gp = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine\Extension-List\{00000000-0000-0000-0000-000000000000}' -ErrorAction SilentlyContinue
+  $applied = $null
+  if ($gp -and $null -ne $gp.EndTimeLo -and $null -ne $gp.EndTimeHi) {
+    try {
+      # the registry DWORDs can come back as negative Int32
+      $gLo = [int64]$gp.EndTimeLo; if ($gLo -lt 0) { $gLo += 4294967296 }
+      $gHi = [int64]$gp.EndTimeHi; if ($gHi -lt 0) { $gHi += 4294967296 }
+      $applied = [datetime]::FromFileTime(($gHi * 4294967296) + $gLo)
+    } catch {}
+  }
+  $area = L 'Policies' 'Policyer'
+  $title = L 'Group Policy is up to date' 'Grupprincipen är uppdaterad'
+  if (-not $applied) {
+    Add-Finding -Area $area -Title $title -Status Info -Text (L 'The computer is joined to a domain, but the time of the last Group Policy refresh could not be read.' 'Datorn är ansluten till en domän, men tiden för senaste uppdatering av grupprincip gick inte att läsa.')
+    return
+  }
+  $days = [int][math]::Round(($Now - $applied).TotalDays, 0)
+  if ($days -gt 7) {
+    Add-Finding -Area $area -Title $title -Status Warning -Weight 6 -Tags @('signin','office','network') -Id 'GPO_STALE' `
+      -Text (L "Group Policy was last applied $days days ago ($($applied.ToString('yyyy-MM-dd'))). Settings and permissions from the domain may be out of date. This often means the computer has not reached the domain controller (VPN or office network)." "Grupprincipen uppdaterades senast för $days dagar sedan ($($applied.ToString('yyyy-MM-dd'))). Inställningar och behörigheter från domänen kan vara gamla. Det beror ofta på att datorn inte når domänkontrollanten (VPN eller kontorsnätet).") `
+      -Fix (L 'Connect to the office network or VPN, restart the computer and sign in again. If it still is old, ask IT to run gpupdate /force.' 'Anslut till kontorsnätet eller VPN, starta om datorn och logga in igen. Är den fortfarande gammal, be IT köra gpupdate /force.')
+  } else {
+    Add-Finding -Area $area -Title $title -Status OK -Text (L "Group Policy was last applied $days days ago." "Grupprincipen uppdaterades senast för $days dagar sedan.")
+  }
 }
 
 Invoke-Check (L 'Devices with errors in Device Manager' 'Enheter med fel i Enhetshanteraren') @('base') {
@@ -1831,7 +1863,8 @@ Invoke-Check (L 'Microsoft 365 apps' 'Microsoft 365-appar') @('office','all') {
     if (Test-Path $t[1]) {
       $size = (Get-ChildItem $t[1] -Recurse -File -Force | Measure-Object Length -Sum).Sum / 1MB
       $st = if ($size -gt 1500) {'Warning'} else {'Info'}
-      Add-Finding -Area 'Microsoft 365' -Title "$($t[0]): cache" -Status $st -Tags @('office') -Weight 5 -Text ((L 'The cache is {0:N0} MB.' 'Cachen är {0:N0} MB.') -f $size) `
+      $teamsId = if ($st -eq 'Warning') { $(if ($t[1] -eq $newTeams) { 'TEAMS_CACHE_LARGE_NEW' } else { 'TEAMS_CACHE_LARGE_CLASSIC' }) } else { '' }
+      Add-Finding -Area 'Microsoft 365' -Title "$($t[0]): cache" -Status $st -Tags @('office') -Weight 5 -Id $teamsId -Text ((L 'The cache is {0:N0} MB.' 'Cachen är {0:N0} MB.') -f $size) `
         -Fix $(if ($st -eq 'Warning') { (L 'A large cache can cause odd errors in Teams. Quit Teams and clear the cache (Settings > Apps > Teams > Advanced options > Reset), after checking with IT.' 'Stor cache kan ge konstiga fel i Teams. Avsluta Teams och töm cachen (Inställningar > Appar > Teams > Avancerade alternativ > Återställ), efter avstämning med IT.') })
     }
   }
@@ -2311,7 +2344,7 @@ tr.hl td{background:var(--warnbg)}.facts td:first-child{color:var(--mut);width:1
 '@
 W '</style></head><body><div class="wrap">'
 W (L "<h1>Troubleshooting: $(Enc $Computer)</h1>" "<h1>Felsökning: $(Enc $Computer)</h1>")
-W (L "<div class='mut'>$(Enc $Now.ToString('yyyy-MM-dd HH:mm'))$($dot)Checked for: <b>$(Enc $SymptomText)</b>$($dot)$(if ($IsLaptop) {'Laptop'} else {'Desktop computer'})$($dot)Run $(if ($IsAdmin) {'as admin'} else {'as a standard user'})$($dot)Windows$($dot)DUBAR $ToolVersion</div>" "<div class='mut'>$(Enc $Now.ToString('yyyy-MM-dd HH:mm'))$($dot)Kontrollerat: <b>$(Enc $SymptomText)</b>$($dot)$(if ($IsLaptop) {'Bärbar dator'} else {'Stationär dator'})$($dot)Körd $(if ($IsAdmin) {'som admin'} else {'som vanlig användare'})$($dot)Windows$($dot)DUBAR $ToolVersion</div>")
+W (L "<div class='mut'>$(Enc $Now.ToString('yyyy-MM-dd HH:mm'))$($dot)Checked for: <b>$(Enc $SymptomText)</b>$($dot)$(if ($IsLaptop) {'Laptop'} else {'Desktop computer'})$($dot)Run $(if ($IsAdmin) {'as admin'} else {'as a standard user'})$($dot)Windows$($dot)D.U.B.A.R. $ToolVersion</div>" "<div class='mut'>$(Enc $Now.ToString('yyyy-MM-dd HH:mm'))$($dot)Kontrollerat: <b>$(Enc $SymptomText)</b>$($dot)$(if ($IsLaptop) {'Bärbar dator'} else {'Stationär dator'})$($dot)Körd $(if ($IsAdmin) {'som admin'} else {'som vanlig användare'})$($dot)Windows$($dot)D.U.B.A.R. $ToolVersion</div>")
 W (L "<div class='card hero'><span class='pill $overall' style='font-size:14px;padding:6px 14px'>$(Enc $overallText)</span><div class='counts mut'><span>$(Pl $nErr 'error')</span><span>$(Pl $nWarn 'warning')</span><span>$(@($AllFindings | Where-Object Status -eq 'OK').Count) OK</span></div></div>" "<div class='card hero'><span class='pill $overall' style='font-size:14px;padding:6px 14px'>$(Enc $overallText)</span><div class='counts mut'><span>$nErr fel</span><span>$(Pl $nWarn 'varning' 'varningar')</span><span>$(@($AllFindings | Where-Object Status -eq 'OK').Count) OK</span></div></div>")
 
 W (L '<h2>Most likely cause</h2>' '<h2>Mest trolig orsak</h2>')
@@ -2394,7 +2427,7 @@ if ($Anonymize) {
   W (L "<p class='mut'>The tool only read the computer and changed nothing. The report contains the computer name, user name, serial number and IP addresses - handle the USB stick and the ZIP file accordingly. No passwords, personal files or browser history are collected.</p>" "<p class='mut'>Verktyget har bara läst av datorn och inte ändrat något. Rapporten innehåller datornamn, användarnamn, serienummer och IP-adresser - hantera USB-minnet och ZIP-filen därefter. Inga lösenord, personliga filer eller webbhistorik samlas in.</p>")
 }
 $slow = @($script:Timings | Where-Object { $_.Seconds -ge 1 } | Sort-Object Seconds -Descending | Select-Object -First 3 | ForEach-Object { "$($_.Check) ($($_.Seconds) s)" })
-W "<p class='mut'>$(L "Run time: $RunSeconds s" "Körtid: $RunSeconds s")$(if ($slow.Count) { Enc ((L '. Slowest: ' '. Långsammast: ') + ($slow -join ', ')) }) (DUBAR $ToolVersion).</p>"
+W "<p class='mut'>$(L "Run time: $RunSeconds s" "Körtid: $RunSeconds s")$(if ($slow.Count) { Enc ((L '. Slowest: ' '. Långsammast: ') + ($slow -join ', ')) }) (D.U.B.A.R. $ToolVersion).</p>"
 W '</div></body></html>'
 
 $html = Join-Path $ReportDir (L 'report.html' 'rapport.html')
@@ -2419,7 +2452,9 @@ $json = [ordered]@{
   facts = $script:Facts
   most_likely_cause = @($relevant | ForEach-Object { $_.Title })
   findings = @($AllFindings | Sort-Object @{e={$rank[$_.Status]};Descending=$true}, @{e={$_.Weight};Descending=$true} | ForEach-Object {
-    [ordered]@{ status=$_.Status; area=$_.Area; title=$_.Title; text=$_.Text; fix=$_.Fix; details=$_.Details; tags=@($_.Tags); weight=$_.Weight; needs_admin=$_.Admin; applies_to=$(if ($_.Only) { $_.Only } else { $null }); not_applicable=[bool]$_.NotApplicable } })
+    $jf = [ordered]@{ status=$_.Status; area=$_.Area; title=$_.Title; text=$_.Text; fix=$_.Fix; details=$_.Details; tags=@($_.Tags); weight=$_.Weight; needs_admin=$_.Admin; applies_to=$(if ($_.Only) { $_.Only } else { $null }); not_applicable=[bool]$_.NotApplicable }
+    if ($_.Id) { $jf['id'] = $_.Id }
+    $jf })
   detected = [ordered]@{
     identity = "$($script:Detected.identity)"; management = "$($script:Detected.management)"; device = $(if ($IsLaptop) { 'laptop' } else { 'desktop' })
     management_server = "$($script:Detected.management_server)"; cloud = @($script:Detected.cloud | ForEach-Object { "$_" })

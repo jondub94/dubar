@@ -37,7 +37,7 @@ function Invoke-Scenario([hashtable]$Sc, [string]$Lang = 'en') {
 # ---------------------------------------------------------------- mocks
 function global:Get-CimInstance { param([Parameter(Position = 0)]$ClassName, $Namespace, $Filter)
   switch ($ClassName) {
-    'Win32_ComputerSystem'  { [pscustomobject]@{ Manufacturer = $(if ($global:Sc.Vendor) { $global:Sc.Vendor } else { 'LENOVO' }); Model = 'ThinkPad'; TotalPhysicalMemory = 16GB; UserName = $global:Sc.Console } }
+    'Win32_ComputerSystem'  { [pscustomobject]@{ Manufacturer = $(if ($global:Sc.Vendor) { $global:Sc.Vendor } else { 'LENOVO' }); Model = 'ThinkPad'; PartOfDomain = [bool]$global:Sc.Domain; TotalPhysicalMemory = 16GB; UserName = $global:Sc.Console } }
     'Win32_OperatingSystem' { $b = $(if ($global:Sc.OsBuild) { $global:Sc.OsBuild } else { '26200' }); [pscustomobject]@{ LastBootUpTime = (Get-Date).AddDays(-1); Caption = $(if ($global:Sc.OsCaption) { $global:Sc.OsCaption } else { 'Microsoft Windows 11 Pro' }); Version = "10.0.$b"; BuildNumber = $b; FreePhysicalMemory = 8000000 } }
     'Win32_Processor'       { [pscustomobject]@{ Name = $(if ($global:Sc.Cpu) { $global:Sc.Cpu } else { '11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz' }) } }
     'Win32_Tpm'             { if ($global:Sc.Admin -and $global:Sc.TpmSpec) { [pscustomobject]@{ SpecVersion = $global:Sc.TpmSpec } } }
@@ -72,6 +72,7 @@ function global:Get-ScheduledTaskInfo { param([Parameter(ValueFromPipeline)]$Inp
 function global:Get-ItemProperty { param([Parameter(Position = 0)]$Path)
   $p = "$Path"
   if ($p -like '*Enrollments\X') { return [pscustomobject]@{ ProviderID = $(if ($global:Sc.MdmProvider) { $global:Sc.MdmProvider } else { 'MS DM Server' }); EnrollmentState = $global:Sc.EnrollState; DiscoveryServiceFullURL = $(if ($global:Sc.ContainsKey('MdmUrl')) { $global:Sc.MdmUrl } else { 'https://enrollment.manage.microsoft.com/enrollmentserver/discovery.svc' }); UPN = 'alex@contoso.com' } }
+  if ($p -like '*Group Policy\State\Machine\Extension-List*') { if ($null -ne $global:Sc.GpoDaysAgo) { $ft = (Get-Date).AddDays(-$global:Sc.GpoDaysAgo).ToFileTime(); return [pscustomobject]@{ EndTimeLo = [BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]($ft -band 0xFFFFFFFFL)), 0); EndTimeHi = [int]($ft -shr 32) } }; return }
   if ($p -like '*SecureBoot\State') { return [pscustomobject]@{ UEFISecureBootEnabled = $(if ($global:Sc.ContainsKey('SecureBootOn')) { [int]$global:Sc.SecureBootOn } else { 1 }) } }
   if ($p -like '*UpgradeExperienceIndicators\*') { return $global:Sc.Appraiser }
   if ($p -like '*SecureBoot\Servicing') { if ($global:Sc.SbCert) { return [pscustomobject]@{ UEFICA2023Status = $global:Sc.SbCert } }; return }
@@ -202,7 +203,8 @@ function global:netsh {
 }
 function global:w32tm { 'Leap Indicator: 0(no warning)' }
 function global:Read-Host { '' }
-function global:Get-Service { }   # no Windows services off Windows
+# Services: Services = @{ Spooler = @{ Status = 'Stopped'; StartType = 'Automatic' } }. Services not listed do not exist (no Windows services off Windows).
+function global:Get-Service { param($Name, $ErrorAction) if ($Name -and $global:Sc.Services -and $global:Sc.Services.ContainsKey($Name)) { $x = $global:Sc.Services[$Name]; [pscustomobject]@{ Name = $Name; Status = $x.Status; StartType = $x.StartType } } }
 function global:Get-AppxPackage { }
 function global:Get-PrinterPort { param($Name) if ($global:Sc.PrinterPorts) { [pscustomobject]@{ Name = $Name; PrinterHostAddress = $global:Sc.PrinterPorts[$Name] } } }
 # Security cmdlets: only with Security = $true, otherwise they are missing as before (the check then reports that it could not run)
@@ -705,9 +707,9 @@ $r = Invoke-Scenario @{ Join = 'joined'; Prt = $true; EnrollState = 1; OsCaption
 $ws = Find $r 'Windows support'
 Assert ($ws.status -eq 'Info' -and $ws.text -match 'list of support dates is from 2020-01-01') 'support dates older than 18 months: Info that says the list may be out of date'
 $r = Invoke-Scenario @{ Join = 'joined'; Prt = $true; EnrollState = 1; ToolDate = '2020-01-01' }
-Assert ((Find $r 'This DUBAR is old').status -eq 'Info') 'a copy of DUBAR older than a year says so'
+Assert ((Find $r 'This D.U.B.A.R. is old').status -eq 'Info') 'a copy of DUBAR older than a year says so'
 $r = Invoke-Scenario @{ Join = 'joined'; Prt = $true; EnrollState = 1 }
-Assert (-not (Find $r 'This DUBAR is old')) 'a new copy of DUBAR says nothing about its age'
+Assert (-not (Find $r 'This D.U.B.A.R. is old')) 'a new copy of DUBAR says nothing about its age'
 $r = Invoke-Scenario @{ Join = 'joined'; Prt = $true; EnrollState = 1; Admin = $true; Security = $true; SbCert = 'NotStarted' }
 Assert ((Find $r 'Secure Boot certificates (2023)').status -eq 'Warning') 'Secure Boot 2023 certificates not installed: warning'
 $r = Invoke-Scenario @{ Join = 'joined'; Prt = $true; EnrollState = 1; Admin = $true; Security = $true; SbCert = 'Updated' }
@@ -785,6 +787,63 @@ $legacyGpt = $legacy.Clone(); $legacyGpt.DiskStyle = 'GPT'; $r = Invoke-Scenario
 Assert ((Find $r 'Windows support').fix -notmatch 'mbr2gpt') 'win11: Legacy boot with a GPT disk gets no mbr2gpt advice'
 & python3 -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1], encoding='utf-8')), json.load(open(sys.argv[2], encoding='utf-8')))" (Join-Path $r.Dir 'results.json') (Join-Path $root 'docs/results.schema.json') 2>$null
 Assert ($LASTEXITCODE -eq 0) 'new checks: results.json validates against docs/results.schema.json'
+
+Write-Host 'Scenario: stable finding ids for F.I.X.A.R. (1.7)'
+$base17 = @{ Join = 'joined'; Prt = $true; EnrollState = 1; ClockSkew = 2 }
+function M17([hashtable]$Extra) { $h = $base17.Clone(); foreach ($k in $Extra.Keys) { $h[$k] = $Extra[$k] }; $h }
+function Get-Ids($r) { @($r.Json.findings | Where-Object { $_.PSObject.Properties.Name -contains 'id' } | ForEach-Object { $_.id }) }
+$r = Invoke-Scenario (M17 @{ Services = @{ Spooler = @{ Status = 'Stopped'; StartType = 'Automatic' } } })
+$f = @($r.Json.findings | Where-Object { $_.id -eq 'SVC_STOPPED_SPOOLER' })
+Assert ($f.Count -eq 1 -and $f[0].status -eq 'Error') 'ids: a stopped Spooler has the id SVC_STOPPED_SPOOLER'
+$r = Invoke-Scenario (M17 @{ Services = @{ Spooler = @{ Status = 'Stopped'; StartType = 'Disabled' }; wuauserv = @{ Status = 'Stopped'; StartType = 'Disabled' }; BITS = @{ Status = 'Stopped'; StartType = 'Disabled' }; Dnscache = @{ Status = 'Running'; StartType = 'Automatic' } } })
+$ids = Get-Ids $r
+Assert (($ids -contains 'SVC_DISABLED_SPOOLER') -and ($ids -contains 'SVC_DISABLED_WUAUSERV') -and ($ids -contains 'SVC_DISABLED_BITS') -and -not ($ids -contains 'SVC_STOPPED_SPOOLER') -and -not ($ids | Where-Object { $_ -like '*DNSCACHE' })) 'ids: disabled services have SVC_DISABLED_* (also WUAUSERV, BITS), a running service has none'
+$r = Invoke-Scenario (M17 @{ Services = @{ Spooler = @{ Status = 'Running'; StartType = 'Automatic' }; Dnscache = @{ Status = 'Stopped'; StartType = 'Automatic' }; Audiosrv = @{ Status = 'Stopped'; StartType = 'Automatic' }; AudioEndpointBuilder = @{ Status = 'Stopped'; StartType = 'Automatic' }; Winmgmt = @{ Status = 'Stopped'; StartType = 'Automatic' } } })
+$ids = Get-Ids $r
+Assert (($ids -contains 'SVC_STOPPED_DNSCACHE') -and ($ids -contains 'SVC_STOPPED_AUDIOSRV') -and ($ids -contains 'SVC_STOPPED_AUDIOENDPOINTBUILDER') -and ($ids -contains 'SVC_STOPPED_WINMGMT') -and -not ($ids -contains 'SVC_STOPPED_SPOOLER')) 'ids: the other stopped services have their SVC_STOPPED_* ids'
+$r = Invoke-Scenario (M17 @{ Services = @{ Spooler = @{ Status = 'Running'; StartType = 'Automatic' } } })
+Assert (-not (Get-Ids $r | Where-Object { $_ -like 'SVC_*' })) 'ids: healthy services have no id'
+$r = Invoke-Scenario (M17 @{ ClockSkew = 600 })
+$f = @($r.Json.findings | Where-Object { $_.id -eq 'CLOCK_OFF' })
+Assert ($f.Count -eq 1 -and $f[0].status -eq 'Error') 'ids: a clock 10 minutes off has CLOCK_OFF (Error)'
+$r = Invoke-Scenario (M17 @{ ClockSkew = 100 })
+$f = @($r.Json.findings | Where-Object { $_.id -eq 'CLOCK_OFF' })
+Assert ($f.Count -eq 1 -and $f[0].status -eq 'Warning') 'ids: a clock 100 seconds off has CLOCK_OFF (Warning)'
+$r = Invoke-Scenario $base17
+Assert (-not (Get-Ids $r | Where-Object { $_ -eq 'CLOCK_OFF' })) 'ids: a correct clock has no CLOCK_OFF'
+# Group Policy
+$r = Invoke-Scenario (M17 @{ Domain = $true; GpoDaysAgo = 20 })
+$f = @($r.Json.findings | Where-Object { $_.id -eq 'GPO_STALE' })
+Assert ($f.Count -eq 1 -and $f[0].status -eq 'Warning' -and $f[0].text -match '20 days' -and ($f[0].tags -contains 'signin') -and ($f[0].tags -contains 'office') -and ($f[0].tags -contains 'network')) 'ids: domain joined with 20 day old Group Policy gives the GPO_STALE warning with tags signin, office, network'
+$r = Invoke-Scenario (M17 @{ Domain = $true; GpoDaysAgo = 1 })
+Assert (-not (Get-Ids $r | Where-Object { $_ -eq 'GPO_STALE' }) -and (Find $r 'Group Policy is up to date').status -eq 'OK') 'ids: domain joined with fresh Group Policy has no GPO_STALE (OK)'
+$r = Invoke-Scenario (M17 @{ GpoDaysAgo = 40 })
+Assert (-not (Get-Ids $r | Where-Object { $_ -eq 'GPO_STALE' }) -and -not (Find $r 'Group Policy is up to date')) 'ids: not domain joined gives no Group Policy finding at all'
+$r = Invoke-Scenario (M17 @{ Domain = $true })
+Assert ((Find $r 'Group Policy is up to date').status -eq 'Info' -and -not (Get-Ids $r | Where-Object { $_ -eq 'GPO_STALE' })) 'ids: domain joined but time unreadable is Info without an id'
+# Teams cache: a sparse file reports the size without using the disk
+foreach ($case in @(@('NEW', 'Packages/MSTeams_8wekyb3d8bbwe/LocalCache'), @('CLASSIC', 'Microsoft/Teams'))) {
+  $base = if ($case[0] -eq 'NEW') { Join-Path $tmp 'la' } else { Join-Path $tmp 'ad' }
+  $dir = Join-Path $base $case[1]
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $fs = [IO.File]::Create((Join-Path $dir 'big.bin')); $fs.SetLength(1700MB); $fs.Dispose()
+  $r = Invoke-Scenario $base17
+  Remove-Item (Join-Path $tmp 'la'), (Join-Path $tmp 'ad') -Recurse -Force -ErrorAction SilentlyContinue
+  $f = @($r.Json.findings | Where-Object { $_.id -eq "TEAMS_CACHE_LARGE_$($case[0])" })
+  Assert ($f.Count -eq 1 -and $f[0].status -eq 'Warning' -and @(Get-Ids $r | Where-Object { $_ -like 'TEAMS_CACHE_LARGE_*' }).Count -eq 1) "ids: a large $($case[0].ToLower()) Teams cache has TEAMS_CACHE_LARGE_$($case[0]) and only that one"
+}
+$dir = Join-Path $tmp 'la/Packages/MSTeams_8wekyb3d8bbwe/LocalCache'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+Set-Content (Join-Path $dir 'small.txt') 'x'
+$r = Invoke-Scenario $base17
+Remove-Item (Join-Path $tmp 'la') -Recurse -Force -ErrorAction SilentlyContinue
+Assert ((Find $r 'New Teams: cache').status -eq 'Info' -and -not (Get-Ids $r | Where-Object { $_ -like 'TEAMS_*' })) 'ids: a small Teams cache is Info with no id'
+# a scenario with every id validates against the schema; ids match the pattern; findings without an id have no "id" key
+$r = Invoke-Scenario (M17 @{ ClockSkew = 600; Domain = $true; GpoDaysAgo = 20; Services = @{ Spooler = @{ Status = 'Stopped'; StartType = 'Automatic' } } })
+& python3 -c "import json,sys,jsonschema; jsonschema.validate(json.load(open(sys.argv[1], encoding='utf-8')), json.load(open(sys.argv[2], encoding='utf-8')))" (Join-Path $r.Dir 'results.json') (Join-Path $root 'docs/results.schema.json') 2>$null
+Assert ($LASTEXITCODE -eq 0) 'ids: results.json with ids validates against docs/results.schema.json'
+Assert (@($r.Json.findings | Where-Object { $_.PSObject.Properties.Name -contains 'id' -and $_.id -notmatch '^[A-Z][A-Z0-9_]*$' }).Count -eq 0 -and @($r.Json.findings | Where-Object { -not ($_.PSObject.Properties.Name -contains 'id') }).Count -gt 0) 'ids: ids match the pattern and findings without one have no id key'
+$sch = Get-Content (Join-Path $root 'docs/results.schema.json') -Raw | ConvertFrom-Json
+Assert ($r.Json.version -eq '1.8.0') 'ids: the tool version is 1.8.0'
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:fail) { Write-Host "$script:fail test(s) failed" -ForegroundColor Red; exit 1 }

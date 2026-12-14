@@ -8,8 +8,8 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #
 # Every user-facing string is written as $(L "English" "Swedish"), so a check is changed in one place.
 
-TOOL_VERSION="1.6.1"
-TOOL_DATE="2026-12-01"   # release date: a copy more than a year old says so in the report
+TOOL_VERSION="1.8.0"
+TOOL_DATE="2026-12-07"   # release date: a copy more than a year old says so in the report
 
 usage() {
   cat <<'USAGE'
@@ -57,7 +57,7 @@ L() { if [ "$JLANG" = sv ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 shopt -u patsub_replacement 2>/dev/null || true
 
 OS="$(uname -s)"             # Darwin or Linux
-case "$OS" in Darwin|Linux) ;; *) echo "  DUBAR runs on macOS, Linux and Windows (Windows: use the Windows start file). This system is: $OS" >&2; exit 3;; esac
+case "$OS" in Darwin|Linux) ;; *) echo "  D.U.B.A.R. runs on macOS, Linux and Windows (Windows: use the Windows start file). This system is: $OS" >&2; exit 3;; esac
 HOST="$(hostname -s 2>/dev/null || hostname)"
 NOW_EPOCH=$(date +%s)
 STAMP=$(date +%Y-%m-%d_%H%M)
@@ -93,7 +93,7 @@ KEYS="audio display keys network printer office slow signin bluetooth camera all
 
 if [ -z "$SYMPTOM" ]; then
   echo ""
-  echo "$(L "  DUBAR - what is not working?" "  DUBAR - vad är det som inte fungerar?")"
+  echo "$(L "  D.U.B.A.R. - what is not working?" "  D.U.B.A.R. - vad är det som inte fungerar?")"
   echo "$(L "  (this tool only reads the computer, it changes nothing)" "  (verktyget läser bara av datorn, det ändrar ingenting)")"
   echo ""
   i=1; for k in $KEYS; do printf "  %3s. %s\n" "$i" "$(symptom_name "$k")"; i=$((i+1)); done
@@ -820,8 +820,8 @@ else add OK System "$(L "Not restarted in a long time" "Datorn har inte startats
 TD_EPOCH=$(to_epoch "$TOOL_DATE")
 if [ -n "$TD_EPOCH" ] && [ $(( (NOW_EPOCH - TD_EPOCH) / 86400 )) -gt 365 ]; then
   AGE_M=$(( (NOW_EPOCH - TD_EPOCH) / 86400 / 30 ))
-  add Info "$(L Tool Verktyget)" "$(L "This DUBAR is old" "Den här DUBAR är gammal")" "$(L "This copy of DUBAR (version $TOOL_VERSION) is from $TOOL_DATE, $AGE_M months ago. $([ "$OS" = Darwin ] && echo macOS || echo Linux) has changed since then, so some checks and dates may be out of date." "Den här kopian av DUBAR (version $TOOL_VERSION) är från $TOOL_DATE, för $AGE_M månader sedan. $([ "$OS" = Darwin ] && echo macOS || echo Linux) har ändrats sedan dess, så vissa kontroller och datum kan vara inaktuella.")" \
-    "$(L "Check for a newer version of DUBAR and copy it to the stick." "Kolla om det finns en nyare version av DUBAR och kopiera den till stickan.")" "" "" 2
+  add Info "$(L Tool Verktyget)" "$(L "This D.U.B.A.R. is old" "Den här D.U.B.A.R. är gammal")" "$(L "This copy of D.U.B.A.R. (version $TOOL_VERSION) is from $TOOL_DATE, $AGE_M months ago. $([ "$OS" = Darwin ] && echo macOS || echo Linux) has changed since then, so some checks and dates may be out of date." "Den här kopian av D.U.B.A.R. (version $TOOL_VERSION) är från $TOOL_DATE, för $AGE_M månader sedan. $([ "$OS" = Darwin ] && echo macOS || echo Linux) har ändrats sedan dess, så vissa kontroller och datum kan vara inaktuella.")" \
+    "$(L "Check for a newer version of D.U.B.A.R. and copy it to the stick." "Kolla om det finns en nyare version av D.U.B.A.R. och kopiera den till stickan.")" "" "" 2
 fi
 
 if [ "$OS" = "Linux" ] && [ -f /var/run/reboot-required ]; then
@@ -1891,7 +1891,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .lad td:first-child{width:36px;color:var(--mut)}.lad td:last-child{width:140px;text-align:right;white-space:nowrap}.lad tr.fail .pill{background:var(--card)}.lad .sid{color:var(--mut);font-size:12px;margin-left:6px}.lad .arrow{color:var(--err);font-weight:600;margin-top:2px}.lad tr.fail td{background:var(--errbg)}.related{margin-top:8px;color:var(--mut);font-size:13px}.related b{color:var(--warn)}
 </style></head><body><div class="wrap">
 <h1>$(L "Troubleshooting:" "Felsökning:") $(e "$HOST")</h1>
-<div class="mut">$(date "+%Y-%m-%d %H:%M") &middot; $(L "Checked for:" "Kontrollerat:") <b>$(symptom_names)</b> &middot; $(if [ $IS_LAPTOP = 1 ]; then L "Laptop" "Bärbar dator"; else L "Desktop computer" "Stationär dator"; fi) &middot; $(L Run Körd) $(if [ $IS_ROOT = 1 ]; then L "as root" "som root"; else L "as a standard user" "som vanlig användare"; fi) &middot; $OS &middot; DUBAR $TOOL_VERSION</div>
+<div class="mut">$(date "+%Y-%m-%d %H:%M") &middot; $(L "Checked for:" "Kontrollerat:") <b>$(symptom_names)</b> &middot; $(if [ $IS_LAPTOP = 1 ]; then L "Laptop" "Bärbar dator"; else L "Desktop computer" "Stationär dator"; fi) &middot; $(L Run Körd) $(if [ $IS_ROOT = 1 ]; then L "as root" "som root"; else L "as a standard user" "som vanlig användare"; fi) &middot; $OS &middot; D.U.B.A.R. $TOOL_VERSION</div>
 <div class="card"><span class="pill $OVERALL" style="font-size:14px;padding:6px 14px">$OTEXT</span> <span class="mut">&nbsp; $(pl "$NERR" "$(L error fel)" "$(L errors fel)") &middot; $(pl "$NWARN" "$(L warning varning)" "$(L warnings varningar)") &middot; $NOK OK</span></div>
 <h2>$(L "Most likely cause" "Mest trolig orsak")</h2>
 EOF
@@ -1972,7 +1972,7 @@ else
 fi
 if [ "$ANON" = 1 ]; then echo "$(L "<p class=\"mut\">The tool only read the computer and changed nothing. Names, addresses and IDs in this report are replaced with codes. Text the tool could not recognise as a name (for example a printer named after a person) is kept: read the report before you share it. No passwords, personal files or browser history are collected.</p>" "<p class=\"mut\">Verktyget har bara läst av datorn och inte ändrat något. Namn, adresser och ID:n i rapporten är utbytta mot koder. Text som verktyget inte kunde känna igen som ett namn (till exempel en skrivare som heter som en person) finns kvar: läs rapporten innan du delar den. Inga lösenord, personliga filer eller webbhistorik samlas in.</p>")"
 else echo "$(L "<p class=\"mut\">The tool only read the computer and changed nothing. The report contains the computer name, user name and IP addresses - handle the USB stick and the ZIP file accordingly. No passwords, personal files or browser history are collected.</p>" "<p class=\"mut\">Verktyget har bara läst av datorn och inte ändrat något. Rapporten innehåller datornamn, användarnamn och IP-adresser - hantera USB-minnet och ZIP-filen därefter. Inga lösenord, personliga filer eller webbhistorik samlas in.</p>")"; fi
-echo "<p class=\"mut\">$(L "Run time: $RUN_SEC s" "Körtid: $RUN_SEC s")$([ -n "$SLOW" ] && printf '%s' "$(L ". Slowest: " ". Långsammast: ")$(e "$SLOW")") (DUBAR $TOOL_VERSION).</p>"
+echo "<p class=\"mut\">$(L "Run time: $RUN_SEC s" "Körtid: $RUN_SEC s")$([ -n "$SLOW" ] && printf '%s' "$(L ". Slowest: " ". Långsammast: ")$(e "$SLOW")") (D.U.B.A.R. $TOOL_VERSION).</p>"
 echo "</div></body></html>"
 } > "$H"
 

@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **`MANUAL.html`** now uses the same green CRT look as the D.A.G.A.G. manual: six tabs (START, KÖR, RAPPORTEN, F.I.X.A.R., TELEFON, FELSÖKNING), keys 1–6 switch tab, a copy button on every command, and the animated mascot. It is one file with everything inside (about 1 MB), works offline and prints all tabs. The text is the same as `MANUAL.md`.
+
+## 1.8.0 - 2026-12-07
+
+A read-only check of a phone cabled to the computer: Android, GrapheneOS and iPhone. It reads, it never changes anything on the phone; the fixes are advice text the person follows on the phone.
+
+### Added
+- **D.U.B.A.R. Phone, macOS/Linux (`phone/dubar-phone.sh`).** Options: `--lang en|sv`, `--anonymize`, `--no-open`, `--out DIR`, `--adb PATH`, `--host-time-unknown`, `--json-only`, `--help`. Exit code 0 = OK, 1 = warnings, 2 = errors, 3 = bad arguments, 4 = no phone found (a `results.json` with `PHONE_NONE` and the steps to connect a phone is still written). Start files: `Starta-Telefon-Mac.command`, `Start-Phone-Mac.command`, `starta-telefon-linux.sh`, `start-phone-linux.sh`. The report folder is `reports/phone-<model>_<date>_<time>/` with `results.json`, `report.html`/`rapport.html` and `summary.txt`/`sammanfattning.txt`. Works with a phone in the USB port of a D.A.G.A.G. box too.
+- **Android and GrapheneOS** (needs `adb`): model, maker, Android version and build (`PHONE_OS_INFO`; GrapheneOS is recognised from the build texts and noted as the fact `os_flavor`), security patch age (`PHONE_PATCH_OLD`, warning after 90 days, error after 180), battery health and temperature (`PHONE_BATTERY_HEALTH`, `PHONE_BATTERY_HOT`, warning above 45 °C, error above 50), free storage (`PHONE_STORAGE_LOW`, warning below 10 %, error below 5 %), airplane mode, Wi-Fi, mobile data, automatic time (`PHONE_AIRPLANE_ON`, `PHONE_WIFI_OFF`, `PHONE_MOBILE_DATA_OFF`, `PHONE_AUTO_TIME_OFF`), the phone clock against the computer's (`PHONE_CLOCK_OFF`, more than 5 minutes; not compared with `--host-time-unknown`), app crashes (`PHONE_CRASHES`, more than 5; the three most frequent packages, only the count when anonymized), uptime over 14 days (`PHONE_UPTIME_LONG`) and USB debugging being on (`PHONE_USB_DEBUG_ON`, a warning on GrapheneOS).
+- **iPhone** (needs libimobiledevice): model name from the product type, iOS version older than the newest major version minus one (`PHONE_IOS_OLD`), battery capacity against design capacity and charge cycles (`PHONE_BATTERY_HEALTH`), free storage (`PHONE_STORAGE_LOW`), and `PHONE_NOT_PAIRED` with the steps (unlock, tap Trust). The tool never pairs by itself: pairing writes a trust record on the phone and on the computer.
+- **No phone, or several:** `PHONE_NONE` (Android steps: tap Build number 7 times, turn on USB debugging, accept the RSA question; GrapheneOS: unlock first; iPhone: unlock and tap Trust; a work phone may block the developer options, ask IT) and `PHONE_MORE_DEVICES` (the first phone is checked, the others are not touched).
+- **Read-only, enforced by tests.** Only `adb devices -l`, `adb -s <serial> get-state` and `adb shell` with `getprop`, `dumpsys battery`, `dumpsys wifi`, `df /data`, `settings get`, `logcat -b crash -d`, `date +%s` and `uptime`; on iPhone only `idevice_id -l`, `ideviceinfo` (`-k`/`-q`), `idevicediagnostics ioregentry AppleSmartBattery` and `idevicepair validate`. `tests/phone-test.sh` puts fake tools on `PATH` that log every call and fails on anything else.
+- **Privacy.** The serial number, IMEI, phone number, Wi-Fi name and addresses, MAC addresses, accounts, the name of the phone and the list of apps are never written or shown. With `--anonymize` the name is `phone-<6 hex>`, made from the serial number and a random key for that run only.
+- **`results.json`:** the optional top-level field `"platform"` (`android` or `ios`), `detected.device` may be `"phone"`, `not_checked.reason` may be `"other"`. `computer` is `phone-<model>`, `symptoms` is `["phone"]`, every finding has a `PHONE_*` id. Nothing changes for computer reports.
+- `tests/contract.txt` lists the phone ids (`finding PHONE_* phone`, `phone-sh` for the iPhone-only ones, `phone-ps` for the Windows-only one) and `tests/contract-test.sh` checks them in `phone/dubar-phone.sh` and, when it exists, `windows/Dubar-Phone.ps1`, and scans the bash script for commands that could change a phone.
+
+## 1.7.0 - 2026-12-03
+
+Stable finding ids, so that the companion tool F.I.X.A.R. can match a finding to a fix without reading the text. D.U.B.A.R. itself is still read-only.
+
+### Added
+- **Finding ids (Windows).** `Add-Finding -Id` and an optional `"id"` on findings in `results.json` (schema: `^[A-Z][A-Z0-9_]*$`, only written when set). Ids: `SVC_STOPPED_<NAME>` (SPOOLER, DNSCACHE, AUDIOSRV, AUDIOENDPOINTBUILDER, WINMGMT) and `SVC_DISABLED_<NAME>` (those and WUAUSERV, BITS) for important services, `CLOCK_OFF` (warning or error), `TEAMS_CACHE_LARGE_NEW` and `TEAMS_CACHE_LARGE_CLASSIC`, `GPO_STALE`. The network and identity ladder causes keep their existing pattern ids. macOS/Linux are unchanged.
+- **Group Policy refresh (Windows).** Only on a computer joined to an on-prem domain: a warning (`GPO_STALE`) when computer policy was last applied more than 7 days ago, read from the registry. Not domain-joined: no finding. If the time cannot be read it is Info.
+- `tests/contract.txt` lists the finding ids (`finding <ID> windows`) and `tests/contract-test.sh` checks them against the script.
+
 ## 1.6.1 - 2026-12-01
 
 Found on a real Intel MacBook Pro (T2) cabled straight to another box, and on the first runs of the D.A.G.A.G. cable workflow.
@@ -104,7 +132,7 @@ Security hardening after a security review. Nothing changes in what is checked o
 - **Windows: the battery report was written to a fixed name in `%TEMP%`** and read back in the elevated process. It is now written to the report folder.
 - **CSV files could run Excel formulas.** Program and package names that start with `=`, `+`, `-` or `@` get a leading `'`. On macOS and Linux, `timeline.csv` and `results.csv` quote every field, so a `;` in a name no longer shifts the columns.
 - **macOS/Linux: an SSID or device name with the internal field separators (`\x1e`, `\x1f`) cut the finding text** and shifted the fields after it. These characters are now replaced with spaces.
-- **Windows: the admin launchers failed when the folder name contained an apostrophe** (for example `Jonathan's tools`). The apostrophe is now doubled before it is passed to PowerShell.
+- **Windows: the admin launchers failed when the folder name contained an apostrophe** (for example `Alex's tools`). The apostrophe is now doubled before it is passed to PowerShell.
 
 ### Added
 - README: how to keep the USB stick from spreading malware between computers.
@@ -162,7 +190,7 @@ Security hardening after a security review. Nothing changes in what is checked o
 
 ## 1.1 - 2026-11-05
 
-**Renamed** from JONATHAN to **DUBAR** (Diagnostic Utility Before Admin Resolution).
+**Renamed** to **DUBAR** (Diagnostic Utility Before Admin Resolution).
 
 ### Changed
 - One script per OS instead of separate English and Swedish copies: `windows/Dubar.ps1` and `mac-linux/dubar.sh`. Every string is written as `L 'English' 'Swedish'` next to the check that uses it. Pick the language with `-Lang en|sv` / `--lang en|sv`; the default follows the computer's display language.
@@ -191,4 +219,4 @@ Security hardening after a security review. Nothing changes in what is checked o
 
 ## 1.0
 
-First public version (as JONATHAN).
+First public version.

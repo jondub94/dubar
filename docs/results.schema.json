@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DUBAR results.json",
-  "description": "Machine-readable result of one DUBAR run. Written by windows/Dubar.ps1 and mac-linux/dubar.sh.",
+  "description": "Machine-readable result of one DUBAR run. Written by windows/Dubar.ps1 and mac-linux/dubar.sh (computer checks), and by phone/dubar-phone.sh and windows/Dubar-Phone.ps1 (phone check, 1.8 and later).",
   "type": "object",
   "required": ["tool", "version", "language", "computer", "symptoms", "overall", "facts", "most_likely_cause", "findings", "detected", "ladders", "not_checked"],
   "properties": {
@@ -9,6 +9,7 @@
     "version": { "type": "string" },
     "language": { "enum": ["en", "sv"] },
     "computer": { "type": "string" },
+    "platform": { "description": "Only in a phone check (1.8 and later): the kind of phone. The computer is then phone-<model> (or phone-<6 hex> when anonymized).", "enum": ["android", "ios"] },
     "run_seconds": { "type": "number", "minimum": 0, "description": "How long the checks took, in seconds (1.5 and later)." },
     "timings": {
       "description": "How long each check took (1.5 and later), so slow checks can be found on real computers.",
@@ -36,6 +37,7 @@
           "status": { "enum": ["OK", "Info", "Warning", "Error", "Skipped"] },
           "area": { "type": "string", "minLength": 1 },
           "title": { "type": "string", "minLength": 1 },
+          "id": { "description": "Stable finding id for F.I.X.A.R. (windows/Dubar.ps1 1.7 and later; not written on macOS/Linux). Phone checks (1.8) write PHONE_* ids on every finding. Only present on findings that have one.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
           "text": { "type": "string" },
           "fix": { "type": ["string", "null"] },
           "details": { "type": ["string", "null"] },
@@ -85,8 +87,8 @@
           "type": "string"
         },
         "device": {
-          "description": "Kind of computer the checks were adapted to (since 1.4).",
-          "enum": ["laptop", "desktop"]
+          "description": "Kind of computer the checks were adapted to (since 1.4); \"phone\" in a phone check (1.8).",
+          "enum": ["laptop", "desktop", "phone"]
         },
         "cloud": {
           "type": "array",
@@ -226,7 +228,8 @@
               "timeout",
               "other_account",
               "profile_error",
-              "no_network"
+              "no_network",
+              "other"
             ]
           },
           "text": {
